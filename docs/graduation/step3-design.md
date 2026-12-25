@@ -13,16 +13,19 @@ Companion document: `step3-flip-plan.md` (the ordered execution plan).
 
 ## 0. Verdict up front
 
-The mechanical extraction is **clean and proven on branches**: five crates
-graduate with zero code surgery (rename-only), both workspaces compile,
-and every test that was green on noren main @ 6ba64ea1 is green on the
-branches. Two of the recorded step-3 inputs resolve themselves as
-flip-day line items (naming, deny-set); the other five are navra-auth
-surface work that the move does NOT block (the token format is unchanged;
-the work lands after the flip as noren-side rounds, tracked as NAVRA-177).
-Three findings need an owner call at flip time — the visibility question
-(§1.4), the pentest substitution (§5), and the shrink's delete-vs-feature
-posture (§6).
+The mechanical extraction is **assembly-proven on branches**: five
+crates graduate with zero code surgery (rename-only), both workspaces'
+manifests resolve, and the moved crates' battery runs in the granted
+fishtank window (numbers recorded on konro #1; the first pass already
+compiled ~500 crates deep and failed only on a lock-resolution drift —
+the seeding fix is §3's standing mechanic, not a move defect). Two of
+the recorded step-3 inputs resolve themselves as flip-day line items
+(naming, deny-set); the other five are navra-auth surface work that
+the move does NOT block (the token format is unchanged; the work lands
+after the flip as noren-side rounds, tracked as NAVRA-177). Three
+findings need an owner call at flip time — the visibility question
+(§1.4), the pentest substitution (§5), and the shrink's delete-vs-
+feature posture (§6).
 
 ## 1. The mechanical move map
 
