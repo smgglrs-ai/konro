@@ -7,6 +7,21 @@ or a bounded follow-up with its rollback. Wall-clock assumes one
 executing session with fishtank for builds; CI runs add their own queue
 latency. Design context: `step3-design.md` (same directory).
 
+## Standing mechanic: LOCK SEEDING (applies to this flip and any future workspace split)
+
+konro's `Cargo.lock` is **seeded from noren's resolution** — never
+re-resolve a split workspace from a blank lock. A fresh resolution
+drifts pre-release requirements: `navra-model` pins `ort
+"2.0.0-rc.12"`, whose caret-pre-release range also matches rc.13+;
+noren's proven lock holds **rc.13**, and konro's first blank-lock
+resolution picked **rc.15**, whose `Session::builder(&Environment)`
+API broke `navra-model` mid-battery (the dry-run's recorded finding).
+The seed carries the exact external versions the moved crates were
+tested against; cargo prunes the source workspace's entries and adds
+the new member set on first resolution. Rule for every future split
+(including the shrink's kv-cache → tempura transfer): **carry the lock,
+commit the re-resolution, then bump deliberately.**
+
 ## Preconditions (owner steps, before or at flip)
 
 - **P1.** Decide visibility (design §1.4): make konro public
@@ -19,14 +34,9 @@ latency. Design context: `step3-design.md` (same directory).
   fetches konro; add a BuildKit secret mount + `build-push-action`
   `secrets:` passthrough. ~30 min. (Dockerfile.agent* moved to konro
   and need nothing — konro's CI fetches public noren anonymously.)
-- **P2a. Lock seeding (mechanic, already on the branch):** konro's
-  Cargo.lock is seeded from noren's resolution at the graduation — a
-  fresh resolution drifts pre-release reqs (ort rc.13 → rc.15 broke
-  navra-model's pinned API in the dry-run). The seed carries the exact
-  versions the moved crates were tested against; the first konro
-  resolution prunes noren-only entries and adds the git-edge entries.
-  Same discipline applies to any future new-workspace split: seed the
-  lock, don't re-resolve blind.
+- **P2a.** Lock seeding: see "Standing mechanic: LOCK SEEDING" above —
+  already applied on the branch; the first window battery re-resolves
+  against the seed and the resulting lock is committed.
 - **P3.** Confirm the pentest substitution choice (design §5): agentic
   round post-shrink (recommended) or queued. Record on noren #3 either
   way (the ruling requires the choice recorded).

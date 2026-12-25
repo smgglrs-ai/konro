@@ -347,6 +347,19 @@ Gates (fishtank, minutes-class, niced, one cargo invocation at a time):
   suite — the rewired surface), `cargo clippy -p navra-server -p
   benchmarks -- -D warnings`.
 
+Two findings the first battery pass surfaced (both recorded, both
+fixed without code changes):
+
+- **Lock drift:** a blank-lock resolution drifted `ort` rc.13 → rc.15
+  and broke navra-model's pinned API ~500 crates into the compile —
+  NOT a move defect; a resolution-semantics hazard for any fresh
+  workspace. Fixed by seeding konro's Cargo.lock from noren's
+  resolution (flip plan: "Standing mechanic: LOCK SEEDING").
+- **fishtank `~/.cargo` is owned by a foreign container UID (525287)**
+  — new git-db dirs cannot be created as the build user. All step-3
+  builds use an isolated `CARGO_HOME`; the ownership repair is a
+  lab-hygiene item, flagged to the master.
+
 The gate evidence (numbers, machine, wall-clock) is recorded on
 konro #1 with the roll-up. **Stubs: none were needed** — the extraction
 compiled without owner-owed decisions. The two findings that are

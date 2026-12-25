@@ -35,6 +35,11 @@ navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", de
 navra-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
 navra-responses = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
 # --- externals (pins carried from noren @ 6ba64ea1, 2026-12-25) -----------
+# LOCK SEEDING: Cargo.lock in this repo is seeded from noren's
+# resolution — do NOT delete it to "re-resolve clean". A blank lock
+# drifts pre-release reqs (ort rc.13 -> rc.15 broke navra-model's
+# pinned API; the dry-run recorded it). See
+# docs/graduation/step3-flip-plan.md, "Standing mechanic: LOCK SEEDING".
 async-trait = "0.1"
 reqwest = { version = "0.13", features = ["json", "multipart", "rustls"] }
 tokio = { version = "1", features = ["full"] }
