@@ -19,6 +19,14 @@ latency. Design context: `step3-design.md` (same directory).
   fetches konro; add a BuildKit secret mount + `build-push-action`
   `secrets:` passthrough. ~30 min. (Dockerfile.agent* moved to konro
   and need nothing — konro's CI fetches public noren anonymously.)
+- **P2a. Lock seeding (mechanic, already on the branch):** konro's
+  Cargo.lock is seeded from noren's resolution at the graduation — a
+  fresh resolution drifts pre-release reqs (ort rc.13 → rc.15 broke
+  navra-model's pinned API in the dry-run). The seed carries the exact
+  versions the moved crates were tested against; the first konro
+  resolution prunes noren-only entries and adds the git-edge entries.
+  Same discipline applies to any future new-workspace split: seed the
+  lock, don't re-resolve blind.
 - **P3.** Confirm the pentest substitution choice (design §5): agentic
   round post-shrink (recommended) or queued. Record on noren #3 either
   way (the ruling requires the choice recorded).
@@ -122,3 +130,5 @@ shrink never touches konro.
 | Un-exclusion surfaces red server tests | known-cost | S4 budgeted 1-2h; failures are the condition working as intended |
 | Two-repo bisect complexity post-flip | known-cost | konro #1 records both main SHAs at the flip; future bisects start from that pair |
 | kv-cache stranded between repos | known-cost | S2 keeps kv-cache in place until tempura's round lands it |
+| fishtank `~/.cargo` owned by a foreign container UID (525287) | known-cost (infra, flagged for lab hygiene) | flip-day builds use an isolated `CARGO_HOME` (validated by the dry-run); the ownership repair is a lab-hygiene item, not this flip's scope |
+| co-resident-load sensitivity of the determinism arms | scheduling | all fishtank compute for this flip is window-granted by the master; nothing runs alongside the tempura arms |
