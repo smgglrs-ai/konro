@@ -86,7 +86,9 @@ REPORT: the deliverable shape.
 
 1. External publication (papers, blog posts, announcements) — drafts yes,
    submits no.
-2. Spending (paid API tiers, hardware, services).
+2. External repositories (issues, PRs, comments on projects that are not
+   ours) — drafts yes, files no; the owner files everything themselves.
+3. Spending (paid API tiers, hardware, services).
 3. Portfolio/strategy changes (keep/park/cut decisions, positioning).
 4. Major-line merges (a strategic line's first landing or a pause/resume).
 5. Anything IP-touching (employer-adjacent questions, licensing).
