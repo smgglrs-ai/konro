@@ -89,10 +89,10 @@ REPORT: the deliverable shape.
 2. External repositories (issues, PRs, comments on projects that are not
    ours) — drafts yes, files no; the owner files everything themselves.
 3. Spending (paid API tiers, hardware, services).
-3. Portfolio/strategy changes (keep/park/cut decisions, positioning).
-4. Major-line merges (a strategic line's first landing or a pause/resume).
-5. Anything IP-touching (employer-adjacent questions, licensing).
-6. Destructive git (reset/restore/checkout-clean/force) — never, without the
+4. Portfolio/strategy changes (keep/park/cut decisions, positioning).
+5. Major-line merges (a strategic line's first landing or a pause/resume).
+6. Anything IP-touching (employer-adjacent questions, licensing).
+7. Destructive git (reset/restore/checkout-clean/force) — never, without the
   owner.
 
 The morning report convention: each overnight/wave session leaves a
