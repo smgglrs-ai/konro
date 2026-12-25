@@ -1,0 +1,89 @@
+# cargo-deny configuration for the konro workspace.
+#
+# Adapted from noren's deny.toml at the graduation (konro #1 step 3,
+# 2026-12-25). Differences from noren's policy file:
+# - [sources] allows the noren git repository (the graduation's
+#   cross-repo dependency feet: navra-auth, navra-protocol, navra-model,
+#   navra-safety-hooks, navra-responses — see root Cargo.toml).
+# - [licenses] allowlist is carried unchanged; the moved crates draw
+#   from a subset of noren's tree, so the allowlist is a superset until
+#   the first `cargo deny list` pass trims it (flip-day step).
+# - [advisories] ignore list carries only the entries that apply to the
+#   moved crates' tree (serde_yaml/unsafe-libyaml, rustls-pemfile, the
+#   zbus family via navra-auth's default features, chrono). The
+#   tui/model-stack entries (instant, paste, chrono-tz) stay in noren.
+
+[licenses]
+version = 2
+# Carried from noren (verified there with `cargo deny list` on
+# 2026-11-18). Trim to the moved tree at the first flip-day pass.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSD-1-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "CDLA-Permissive-2.0",
+]
+private = { ignore = true }
+confidence-threshold = 0.93
+
+[bans]
+# Disallow multiple versions of the same crate unless deliberately
+# duplicated (some duplication is locked in by the ort/tokio stacks).
+multiple-versions = "warn"
+# Intra-workspace versionless path deps are exempt; every external
+# dependency is version-resolved via Cargo.lock (same argument as
+# noren's deny.toml).
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+# Only crates.io and the noren repository (the graduation edge) are
+# allowed sources.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/smgglrs-ai/noren"]
+
+[advisories]
+version = 2
+yanked = "deny"
+
+# Each entry below is a tracked, deliberate exception, all
+# "unmaintained" advisories carried from noren's deny.toml (not
+# exploitable vulnerabilities). Full rationale there; remove entries
+# as the dependency chains offer maintained replacements.
+
+ignore = [
+    # `unsafe-libyaml` is unmaintained. Vendored C in serde_yaml,
+    # which is itself unmaintained; serde_yaml is still required by
+    # konro-cognitive/konro-flow.
+    "RUSTSEC-2024-0449",
+
+    # `rustls-pemfile` is unmaintained. The functionality moved into
+    # rustls-pki-types; still pulled in transitively by the rustls
+    # ecosystem.
+    "RUSTSEC-2025-0134",
+
+    # The zbus/zvariant family is unmaintained following upstream's
+    # archive. Required by keyring/secret-service via navra-auth's
+    # default features (Linux credential storage).
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+
+    # `chrono` is unmaintained. Deeply embedded across the dependency
+    # graph. The jiff migration is a cross-repo source change.
+    "RUSTSEC-2026-0543",
+]

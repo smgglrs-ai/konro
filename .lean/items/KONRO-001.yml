@@ -1,0 +1,27 @@
+id: KONRO-001
+title: "Graduation step 3: land the move (the flip)"
+status: in_progress
+priority: high
+effort: dry-run done; flip 2-3h + CI queue
+depends_on: []
+feeds: []
+source: konro #1 / noren #3 (owner MOVE decision 2026-12-25)
+description: |
+  The agent runtime's graduation from noren, dry-run proven on the
+  step3-graduation branch (this repo) + step3-move-dryrun (noren).
+  Nothing merged; the flip is the owner's per docs/graduation/
+  step3-flip-plan.md.
+
+  Preconditions the owner owes: the visibility call (public konro
+  recommended, or the noren KONRO_ACCESS_TOKEN secret) and the
+  pentest substitution choice (noren #3's ruling requires recording).
+acceptance:
+  - step3-graduation merged to konro main; CI green (incl. Kani drift 30)
+  - noren repointed at konro main + merged; CI green through the credential path
+  - Flip-day line items landed (D6 naming, D7 deny-set, README)
+  - konro #1 + noren #3 flip comments with gate numbers
+scope:
+  - ./
+verification:
+  quick: cargo test --workspace
+  full: cargo fmt -- --check && cargo clippy -- -D warnings && cargo test --workspace

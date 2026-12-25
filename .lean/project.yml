@@ -1,0 +1,59 @@
+name: konro
+version: "0.1.0"
+description: The smgglrs-ai agent harness — the orchestration layer that runs the org
+repository: git@github.com:smgglrs-ai/konro.git
+type: monorepo
+license: Apache-2.0
+item_prefix: KONRO
+next_item_id: 4
+
+stack:
+  language: rust
+  edition: "2024"
+  msrv: "1.98"
+  build_system: cargo
+  workspace_members: 4
+  test_framework: cargo-test
+  lint: clippy
+  formatter: rustfmt
+  ci: github-actions
+
+autonomy:
+  # Tier 1: read anything, write with constraints
+  read: unrestricted
+  write: source-code-with-plan
+  execute: build-test-lint
+  git: commit-with-signoff
+
+  # Tier 2: what requires confirmation
+  confirm_before:
+    - git push
+    - git reset
+    - git rebase
+    - destructive file operations
+    - modifying CI/CD
+    - merges to main
+
+  # Tier 3: never do autonomously
+  never:
+    - git push --force
+    - rm -rf
+    - modify .env or credentials
+    - skip pre-commit hooks
+
+verification:
+  quick: "cargo test --workspace"
+  full: "cargo fmt -- --check && cargo clippy -- -D warnings && cargo test --workspace"
+  single_crate: "cargo test -p {crate}"
+  build: "cargo build"
+  e2e: "cargo test -p konro-adapters --test interop"
+
+loop:
+  max_iterations: 20
+  scope: autonomous
+  sandbox: openshell
+  git:
+    branch_prefix: loop
+    tag_runs: true
+    push_after_each: false
+    commit_style: conventional

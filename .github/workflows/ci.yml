@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:44
+
+    steps:
+      - name: Install build dependencies
+        # Carried from noren's ci.yml (alsa-lib-devel kept: harmless,
+        # and the noren git deps' feature set is not pruned here).
+        # git-core is required for the noren git dependency fetch.
+        run: dnf install -y gcc gcc-c++ make rust cargo clippy rustfmt alsa-lib-devel pkg-config protobuf-compiler git-core
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-fedora44-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-fedora44-cargo-
+
+      - name: Check formatting
+        run: cargo fmt -- --check
+
+      - name: Clippy
+        run: cargo clippy -- -D warnings
+
+      - name: Test
+        # No navra-server in this workspace; all konro crates test in
+        # one pass (the same battery noren's Check ran for them).
+        run: cargo test --workspace
+
+      - name: Docs
+        run: cargo doc --no-deps
+
+  build:
+    name: Build (release)
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:44
+
+    steps:
+      - name: Install build dependencies
+        run: dnf install -y gcc gcc-c++ make rust cargo alsa-lib-devel pkg-config protobuf-compiler git-core
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-fedora44-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-fedora44-cargo-release-
+
+      - name: Build release
+        run: cargo build --release
+
+  deny:
+    name: cargo-deny (advisories bans licenses sources)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check advisories, bans, licenses, sources
+        # Pinned to release v2.1.2 by commit SHA (same pin as noren's
+        # ci.yml). The [sources] section allows the noren git edge —
+        # see deny.toml.
+        uses: EmbarkStudios/cargo-deny-action@70f81531115945ba6eb6b941ec9d39d063438eb9 # v2.1.2
+        with:
+          command: check advisories bans licenses sources
+
+  kani-drift:
+    name: Kani harness accounting (drift gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fail if the moved Kani harness count drifts
+        # The graduation moved 30 harnesses here (konro-agent 7,
+        # konro-flow 18, konro-cognitive 5 — the count noren's
+        # scripts/run-verus.sh drift gate reported at 6ba64ea1).
+        # This gate keeps the accounting enforced in CI: a dropped
+        # harness is a vacuous pass (org law). Running the proofs
+        # stays on the fishtank battery (memory-capped, per org
+        # policy); bump the number ONLY with a recorded justification
+        # on konro #1.
+        run: |
+          COUNT=$(grep -rn '#\[kani::proof\]' --include='*.rs' . \
+            --exclude-dir='.claude' --exclude-dir='target' | wc -l)
+          echo "Kani harnesses found: $COUNT"
+          if [ "$COUNT" -ne 30 ]; then
+            echo "::error::Kani harness count drifted from 30 (found $COUNT)"
+            exit 1
+          fi
