@@ -26,10 +26,13 @@ publish = false
 # docs/graduation/step3-design.md §1.2 for the analysis and the surgery
 # alternative that was rejected). navra-responses is a dev/test-only edge.
 # Pinned to noren's main branch; Cargo.lock freezes the resolved rev.
-navra-auth = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
-navra-protocol = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
-navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
-navra-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
+# default-features = false at the workspace level: members that want a
+# dep's defaults (konro-flow takes navra-auth's "desktop") add the
+# features explicitly — the inheritance rule forbids the other direction.
+navra-auth = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-protocol = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
 navra-responses = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
 # --- externals (pins carried from noren @ 6ba64ea1, 2026-12-25) -----------
 async-trait = "0.1"

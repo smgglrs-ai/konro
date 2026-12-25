@@ -15,7 +15,7 @@ rmcp = { workspace = true }
 konro-cognitive = { path = "../konro-cognitive" }
 navra-protocol = { workspace = true }
 navra-model = { workspace = true, default-features = false }
-navra-auth = { workspace = true }
+navra-auth = { workspace = true, features = ["desktop"] }
 navra-safety-hooks = { workspace = true, default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
