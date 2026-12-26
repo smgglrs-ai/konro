@@ -1,0 +1,6 @@
+# konro activity log
+
+- timestamp: "2026-12-26T10:55:00Z"
+  actor: opencode-orchestrator
+  action: epic-round
+  summary: "Graduation step 3 prep (the move dry-run, branches only): konro-adapters + the renamed konro-agent (8,295 LOC, 7 Kani harnesses), konro-flow (13,951, 18), konro-cognitive (5,179, 5) land on branch step3-graduation @ dbbb9c8 with git deps on noren main (auth/protocol/model/safety-hooks — the corrected feet; design doc §1.2), CI (Check/Build/deny + Kani drift gate == 30 + the two agent container images with the full verify battery), deny.toml with the noren git-source allowance, the cognitive_core fixture, seeded+resolved Cargo.lock (551 pkgs, ort rc.13), LICENSE, .lean (KONRO-001/002), and docs/graduation/ (step3-design.md + step3-flip-plan.md). Battery green (fishtank granted window): 436 tests / clippy / fmt / drift 30. Three battery findings recorded: lock-seeding mechanic, split-dependency [patch] mechanic (noren side), the fixture gap. The flip (KONRO-001) awaits the owner: visibility call (public konro recommended) + pentest substitution + shrink posture. Full record: konro #1 comment 8088476745; cross-ref noren #3 comment 8088481593."
