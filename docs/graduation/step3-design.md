@@ -350,8 +350,9 @@ Gates (fishtank, minutes-class, niced, one cargo invocation at a time):
   suite — the rewired surface), `cargo clippy -p navra-server -p
   benchmarks -- -D warnings`.
 
-Two findings the first battery pass surfaced (both recorded, both
-fixed without code changes):
+Three findings the battery passes surfaced (all recorded; two fixed
+without code changes, one was a move-map gap the dry-run exists to
+catch):
 
 - **Lock drift:** a blank-lock resolution drifted `ort` rc.13 → rc.15
   and broke navra-model's pinned API ~500 crates into the compile —
@@ -362,6 +363,14 @@ fixed without code changes):
   — new git-db dirs cannot be created as the build user. All step-3
   builds use an isolated `CARGO_HOME`; the ownership repair is a
   lab-hygiene item, flagged to the master.
+- **The `cognitive_core/` fixture gap:** konro-cognitive's five loader
+  tests validate the ported Python prototype artifacts (25 personas,
+  36 heuristics, 7 directives — 225KB, checksummed), which lived at
+  NOREN's repo root, outside the crate directory. The first pass red
+  on all five; the fixture now moves with the crate (konro root, where
+  the tests' `../cognitive_core` candidate resolves exactly as it did
+  in noren), and noren removes it. navra-server's default cognitive
+  path is user-config (~/.config/navra/cognitive_core) — unaffected.
 
 The gate evidence (numbers, machine, wall-clock) is recorded on
 konro #1 with the roll-up. **Stubs: none were needed** — the extraction
