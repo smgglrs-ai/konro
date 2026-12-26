@@ -22,6 +22,20 @@ the new member set on first resolution. Rule for every future split
 (including the shrink's kv-cache → tempura transfer): **carry the lock,
 commit the re-resolution, then bump deliberately.**
 
+## Standing mechanic: SPLIT-DEPENDENCY UNIFICATION (the consuming workspace owns it)
+
+When a workspace consumes crates via git whose own dependencies point
+back at the CONSUMING workspace's repository (the mutual konro↔noren
+shape), cargo builds two copies of the shared crates — git-sourced and
+path-member — with distinct package IDs, and trait seams across the
+two worlds fail to unify (navra-server's CausalGraphStore →
+CausalSink cast, 27 errors, first noren battery pass). The fix is
+noren's root `[patch."https://github.com/smgglrs-ai/noren"]` section:
+every noren-repo-sourced dependency in the graph, including the konro
+crates', resolves to noren's own members. The patch is already on the
+branch; it survives Phase 1.2's branch→main repoint (it keys on the
+noren URL, not the konro one). konro's workspace needs no patch.
+
 ## Preconditions (owner steps, before or at flip)
 
 - **P1.** Decide visibility (design §1.4): make konro public

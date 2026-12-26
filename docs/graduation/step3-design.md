@@ -13,19 +13,22 @@ Companion document: `step3-flip-plan.md` (the ordered execution plan).
 
 ## 0. Verdict up front
 
-The mechanical extraction is **assembly-proven on branches**: five
-crates graduate with zero code surgery (rename-only), both workspaces'
-manifests resolve, and the moved crates' battery runs in the granted
-fishtank window (numbers recorded on konro #1; the first pass already
-compiled ~500 crates deep and failed only on a lock-resolution drift —
-the seeding fix is §3's standing mechanic, not a move defect). Two of
-the recorded step-3 inputs resolve themselves as flip-day line items
-(naming, deny-set); the other five are navra-auth surface work that
-the move does NOT block (the token format is unchanged; the work lands
-after the flip as noren-side rounds, tracked as NAVRA-177). Three
-findings need an owner call at flip time — the visibility question
-(§1.4), the pentest substitution (§5), and the shrink's delete-vs-
-feature posture (§6).
+**The dry-run is complete and green on both branches** (fishtank,
+master-granted window, 2026-12-26): the five-crate extraction compiles
+with zero code surgery (rename-only), konro's workspace passes 436
+tests with clippy/fmt clean and the Kani drift count at exactly 30,
+and noren's post-move workspace compiles with the server's 534
+bin-unit tests green (wave parity) and clippy clean. The battery
+passes caught three findings — two of them are standing mechanics the
+end state permanently carries (lock seeding §3, split-dependency
+unification §1.3), one was a move-map gap (the cognitive_core fixture
+§3) — all fixed on the branches, none blocking. Two of the recorded
+step-3 inputs resolve as flip-day line items (naming, deny-set); the
+other five are navra-auth surface work that does NOT block the flip
+(token format unchanged; tracked as NAVRA-177). Three findings need
+an owner call at flip time — the visibility question (§1.4), the
+pentest substitution (§5), and the shrink's delete-vs-feature posture
+(§6).
 
 ## 1. The mechanical move map
 
@@ -115,7 +118,20 @@ navra-server whole, so the end state is:
 This is mutual at the repo level but acyclic at the crate level, and it
 is the intended shape: konro is the station, noren is the door, and the
 door hosts agents that fire from the station. Cargo.lock on each side
-freezes the resolved rev of the other.
+freezes the resolved rev of the other. **One unification rule the
+dry-run proved (and the battery caught):** the konro crates' own noren
+dependencies resolve against the noren *git repository* — cargo treats
+those and noren's path-member crates as distinct packages (same code,
+two IDs), and trait seams across the two worlds fail to unify
+(navra-server's `CausalGraphStore → CausalSink` cast failed with 27
+E0277/E0308 errors on the first battery pass). The consuming workspace
+owns the unification: noren's root Cargo.toml carries a
+`[patch."https://github.com/smgglrs-ai/noren"]` section rewriting every
+noren-repo-sourced dependency in the graph to its own members — one
+navra-auth, one navra-model, etc., in the whole resolution. konro's
+workspace needs no patch (it has no local navra-* members; its git deps
+unify among themselves). Same class of rule as lock seeding: the
+consumer carries the burden.
 
 ### 1.4 The visibility finding (owner call)
 
@@ -340,15 +356,20 @@ Branches (both pushed, neither merged):
   wiring; the config-default + doc-reference updates; the status entry
   + .lean items (NAVRA-176/177).
 
-Gates (fishtank, minutes-class, niced, one cargo invocation at a time):
+Gates (fishtank, master-granted window, niced, one cargo invocation at
+a time — all green):
 
-- konro: `cargo test --workspace` (all four crates + the 3
-  real-script interop tests), `cargo clippy --workspace -- -D warnings`,
-  `cargo fmt -- --check`, and the Kani drift count == 30.
-- noren: `cargo check --workspace` (the post-move compile proof),
-  `cargo test -p navra-server --bin navra-server` (the server bin-unit
-  suite — the rewired surface), `cargo clippy -p navra-server -p
-  benchmarks -- -D warnings`.
+- konro: `cargo test --workspace` — **436 passed, 0 failed** (incl. the
+  5 cognitive loader tests and the 3 real-script lab interop tests);
+  `cargo clippy --workspace -- -D warnings` — clean;
+  `cargo fmt -- --check` — clean; Kani drift count — **30**, exact.
+- noren: `cargo check --workspace` — green (the konro git deps resolve
+  through the patch); `cargo test -p navra-server --bin navra` —
+  **534 passed, 0 failed**, wave parity; `cargo clippy -p navra-server
+  -p navra-benchmarks -- -D warnings` — clean.
+- Locks recorded on both branches: konro's resolved against the seed
+  (551 packages, ort held at rc.13); noren's freezing the konro branch
+  rev (step3-graduation@1ab9564).
 
 Three findings the battery passes surfaced (all recorded; two fixed
 without code changes, one was a move-map gap the dry-run exists to
