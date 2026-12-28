@@ -59,12 +59,15 @@ The graduation sequence (per the org's decision, 2026-12-24):
 2. [x] **The dogfood wave**: one real org wave through the noren-based
        harness. The proof. **Landed** (noren main @ 42c6cff0, PR #7; the
        wave's verdict + 21 audit findings on konro #1).
-3. [ ] **The move**: agent + flow + adapters graduate here. noren keeps
-       gateway + security core + toolbox + UX. **Dry-run ready** (branch
-       `step3-graduation`, nothing merged): the design + flip plan are in
-       `docs/graduation/`; the flip itself is the owner's call.
+3. [x] **The move**: agent + flow + adapters graduate here. noren keeps
+       gateway + security core + toolbox + UX. **LANDED** (2026-12-28,
+       main @ 7a345e9 — the flip executed per the master's
+       authorization; the pre-merge battery 644/0 green on fishtank).
+       Post-flip follow-ups: D1-D5, the navra-auth token-soundness
+       surface (noren NAVRA-177), and Phase 2 — the feature-gate
+       shrink (noren #3), per docs/graduation/step3-flip-plan.md.
 
-## The crates (branch `step3-graduation` — the step-3 payload)
+## The crates (landed 2026-12-28)
 
 | crate | what it is |
 |---|---|

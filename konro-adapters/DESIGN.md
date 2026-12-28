@@ -260,7 +260,7 @@ shell tool path is step-2 scope (recorded, not silently skipped).
 |---|---|---|---|---|
 | ORCHESTRATOR | 1 | read, write, search, list, shell.exec, git.commit, git.push, gh.issue.create/comment/read/close, lease.claim/touch/release, agent.spawn | `*` | — (holds the law itself) |
 | ENGINEER | 2 | read, write, search, list, shell.exec, ssh.exec, git.status/commit/push, gh.issue.comment/read | `git_*`, `shell_*`, `ssh_*`, `gh_*`, `file_*` | `git reset*`, `git restore*`, `git checkout --*`, `git clean*`, `git push --force*`, `git push -f*`, `git push * --force*` |
-| AUDITOR | 3 | read, search, list, gh.issue.read, gh.issue.comment | `file_read`, `file_tree`, `file_grep`, `gh_api_read`, `issue_comment` | n/a — **no shell.exec at all** (read/grep are native tools) |
+| AUDITOR | 3 | read, search, list, gh.issue.read, gh.issue.comment | `file_read`, `file_search`, `file_find`, `gh_api_read`, `issue_comment` | n/a — **no shell.exec at all** (read/grep are native tools) |
 | RESEARCHER | 3 | read, search, list, shell.exec, web.fetch, sqlite.query | `file_*`, `webfetch`, `sqlite` | destructive-git denies (org AGENTS.md §4 applies org-wide) |
 | WRITER | 2 | read, write, search, list, shell.exec, git.commit, git.push, gh.issue.comment/read | `file_*`, `git_*`, `gh_*` | destructive-git denies (org AGENTS.md §4 applies org-wide) |
 | DESIGNER | 3 | read, write, image.generate | `generate_image`, `file_*` | n/a |
@@ -463,3 +463,21 @@ fidelity improvement, not a scope change:
   command gate). Binding resolution to mint provenance needs an
   `aud`/chain surface in `ResolvedCapabilities` — tracked debt for
   step 3, not silently accepted.
+- **The file-tool grants use the runtime's real vocabulary** (flip-day,
+  konro #1 step 3, 2026-12-28): the AUDITOR and RESEARCHER specs
+  granted `file_tree`/`file_grep` — names that predate the runtime's
+  vocabulary and matched no tool; navra-agent's action layer resolves
+  `file_read`/`file_search`/`file_find` (action.rs:136-148). Both
+  specs now grant the resolvable names (both spellings of the search
+  action are accepted; the grants are live through the agent loop
+  exactly as through the gateway's glob gate). The original §4 note
+  that "navra has native file_grep/file_tree" was wrong at posting —
+  corrected in the table above.
+- **The org-law deny set closes the history-rewrite gaps** (flip-day,
+  konro #1 step 3, D7, 2026-12-28): `git update-ref*`, `git reflog*`,
+  and `git checkout HEAD*` join DESTRUCTIVE_GIT_DENY (the wave-A audit
+  A2-F7 gaps: update-ref rewrites refs without checkout, reflog expire
+  erases the recovery path, detached checkout abandons commits).
+  personas.md's engineer law line extends to match; the opencode JSON
+  block's deny array follows. `--force-with-lease` remains over-blocked
+  (fail-closed, unchanged).

@@ -54,6 +54,13 @@ pub const DESTRUCTIVE_GIT_DENY: &[&str] = &[
     "git checkout --*",
     "git checkout * --*",
     "git checkout .",
+    // History-rewrite closes (wave-A audit A2-F7; org law bans
+    // rewrites, not just reset/force): update-ref rewrites refs
+    // without checkout, reflog expire erases the recovery path,
+    // detached checkout abandons commits.
+    "git update-ref*",
+    "git reflog*",
+    "git checkout HEAD*",
     "git clean*",
     "git push --force*",
     "git push -f*",
@@ -354,8 +361,8 @@ fn auditor_spec() -> PersonaSpec {
             ],
             &[
                 "file_read",
-                "file_tree",
-                "file_grep",
+                "file_search",
+                "file_find",
                 "gh_api_read",
                 "issue_comment",
             ],
@@ -389,8 +396,8 @@ fn researcher_spec() -> PersonaSpec {
             // `exec_run`: see the engineer spec — navra's shell tool.
             &[
                 "file_read",
-                "file_tree",
-                "file_grep",
+                "file_search",
+                "file_find",
                 "webfetch",
                 "sqlite",
                 "exec_run",
@@ -806,6 +813,10 @@ mod tests {
             "git push -f origin",
             "git push origin main --force",
             "git push origin +main",
+            // history-rewrite closes (A2-F7):
+            "git update-ref refs/heads/main abc123",
+            "git reflog expire --expire=now --all",
+            "git checkout HEAD~5",
             // over-blocked on purpose (fail closed):
             "git push --force-with-lease origin main",
         ] {
