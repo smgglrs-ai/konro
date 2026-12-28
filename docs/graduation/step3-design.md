@@ -25,10 +25,11 @@ unification §1.3), one was a move-map gap (the cognitive_core fixture
 §3) — all fixed on the branches, none blocking. Two of the recorded
 step-3 inputs resolve as flip-day line items (naming, deny-set); the
 other five are navra-auth surface work that does NOT block the flip
-(token format unchanged; tracked as NAVRA-177). Three findings need
-an owner call at flip time — the visibility question (§1.4), the
-pentest substitution (§5), and the shrink's delete-vs-feature posture
-(§6).
+(token format unchanged; tracked as NAVRA-177). The three owner calls
+are now all ruled (2026-12-28): **konro is public** (§1.4), **the
+shrink posture is feature-gate** (§6), and **the pentest substitution
+is the agentic round, post-shrink** (§5) — the flip is fully
+unblocked.
 
 ## 1. The mechanical move map
 
@@ -133,26 +134,15 @@ workspace needs no patch (it has no local navra-* members; its git deps
 unify among themselves). Same class of rule as lock seeding: the
 consumer carries the burden.
 
-### 1.4 The visibility finding (owner call)
+### 1.4 The visibility finding — RESOLVED (owner ruling, 2026-12-28)
 
-noren is **public**; konro is **private**. Consequences:
-
-1. noren's CI must fetch private konro. Wired fail-closed on the
-   `step3-move-dryrun` branch: a `KONRO_ACCESS_TOKEN` repo secret
-   (fine-grained PAT, konro read) + a git `insteadOf` rewrite +
-   `CARGO_NET_GIT_FETCH_WITH_CLI=true` in the check/build/deny jobs.
-   **Creating the secret is an owner step** (credentials are owner
-   class); the flip plan sequences it.
-2. Anonymous cloners of public noren cannot build navra-server until
-   this is resolved. Options: (a) make konro public — the org's other
-   repos are public and konro contains no secrets (personas, runbook,
-   agent runtime); (b) keep konro private and document the access
-   requirement in noren's README; (c) feature-gate the server's konro
-   integration default-off (surgery; rejected for the flip, may be
-   revisited). **Recommendation: (a)** if the owner is willing — it
-   eliminates the CI secret, the anonymous-clone gap, and the container
-   secret wiring in one stroke. If not, (b) + the secret is the working
-   fallback (already wired).
+**konro is public.** The original finding (noren public / konro private)
+is resolved by the owner's ruling: the `KONRO_ACCESS_TOKEN` CI secret
+is not needed and its fail-closed wiring was REMOVED from noren's
+ci.yml at the flip (an empty-secret insteadOf rewrite would have
+broken anonymous fetches); anonymous cloners of noren build
+navra-server without credentials; konro's CI/container fetches of
+noren were always anonymous-clean. No owner action remains here.
 
 ### 1.5 The Kani accounting (riding condition)
 
@@ -405,39 +395,45 @@ completion, and the flip plan sequences both.
 See `step3-flip-plan.md` — the ordered steps, wall-clock estimate, and
 rollback points, executable as written on the owner's green light.
 
-## 5. The pentest condition
+## 5. The pentest condition — SUBSTITUTION RECORDED (owner ruling, 2026-12-28)
 
 noren #3's ruling (owner, 2026-12-25): no pentest has happened; an
 AGENTIC pentest may substitute, or the condition is skippable with the
-choice recorded. The recommendation: run the agentic round AFTER the
-flip against the shrunk surface (auditor personas against
-navra-server's exposed surface + the konro module's minting path, the
-same discipline as wave A's audits, one dedicated round), rather than
-before — the shrink changes the surface the pentest must cover, and
-wave A already adversarially covered the pre-shrink gateway. Estimated
-0.5-1 day as a dispatched round. The flip plan carries it as the
-post-shrink step; the shrink may proceed with the pentest queued
-(per the ruling).
+choice recorded. **The owner's 2026-12-28 ruling picks the
+substitution: the agentic round runs POST-SHRINK** (after Phase 2
+changes the surface the pentest must cover; wave A already
+adversarially covered the pre-shrink gateway). It is recorded here as
+the standing obligation — auditor personas against navra-server's
+exposed surface + the konro module's minting path, one dedicated
+round, estimated 0.5-1 day. **It is not flip-blocking.**
 
-## 6. The shrink sequencing
+## 6. The shrink sequencing — POSTURE: FEATURE-GATE (owner ruling, 2026-12-28)
 
 The shrink (keep ~127k / cut ~34k / delete ui+react stubs) is
 **navra-server surgery, not crate deletion**: navra-server directly
 consumes 8 of the 10 cut crates (cognitive, memory, rag, vision, voice,
-tui, model-runtime, model-server). The cut crates' directories can only
-be removed after the server's integration code for them is removed or
-feature-gated. Order (full detail in the flip plan):
+tui, model-runtime, model-server). **The owner's 2026-12-28 ruling
+overrides the delete-recommended default: the cut-crate integrations
+are GATED behind default-off features, not deleted.** Mechanics for
+Phase 2: each cut crate stays a workspace member; its server
+integration sits behind `#[cfg(feature = "<crate>")]` + a manifest
+feature (`default` does NOT enable it); default builds compile the
+lean gateway exactly as if the crate were cut, while the integration
+remains one flag away for the use cases that want it. The ui/react
+stubs remain deletions (unmanaged JS, no integrations to gate). Order
+(full detail in the flip plan):
 
 1. **model-hub URL fixes FIRST** (riding condition; the registry-2
    manifest fetch templates — the `{name}` used where the registry host
    belongs is the visible defect).
 2. The move lands (the flip, above).
 3. Server surgery, one cut-crate integration at a time, each with its
-   tests: feature-gate or delete per module (delete recommended —
-   git history is the rollback; feature-gating keeps ~34k LOC of
-   maintained surface the shrink exists to remove). benchmarks'
-   memory/rag/cognitive benches go with them; benchmarks itself stays
-   (auxiliary, not on either list).
+   tests: **feature-gate per the owner's 2026-12-28 ruling** — the
+   integration sits behind a default-off feature; the crate stays a
+   workspace member; default builds compile the lean gateway exactly
+   as if the crate were cut. benchmarks' memory/rag/cognitive benches
+   gate with them; benchmarks itself stays (auxiliary, not on either
+   list).
 4. navra-server test un-exclusion in CI (riding condition).
 5. The README register pass (both repos; STATUS vs GOALS grammar) +
    TESTING.md table refresh.

@@ -36,21 +36,27 @@ crates', resolves to noren's own members. The patch is already on the
 branch; it survives Phase 1.2's branch→main repoint (it keys on the
 noren URL, not the konro one). konro's workspace needs no patch.
 
-## Preconditions (owner steps, before or at flip)
+## Preconditions — ALL RESOLVED (owner rulings, 2026-12-28)
 
-- **P1.** Decide visibility (design §1.4): make konro public
-  (recommended — eliminates P2) OR create the `KONRO_ACCESS_TOKEN`
-  fine-grained PAT with konro read access and add it as a secret to the
-  noren repo (the branch's CI wiring consumes it; without it noren's
-  CI fails closed at fetch).
-- **P2.** (Only if konro stays private — skipped if P1 chooses public.)
-  Also wire the container build secret: `Dockerfile.server`'s build
-  fetches konro; add a BuildKit secret mount + `build-push-action`
-  `secrets:` passthrough. ~30 min. (Dockerfile.agent* moved to konro
-  and need nothing — konro's CI fetches public noren anonymously.)
-- **P2a.** Lock seeding: see "Standing mechanic: LOCK SEEDING" above —
-  already applied on the branch; the first window battery re-resolves
-  against the seed and the resulting lock is committed.
+- **P1. RESOLVED: konro is public.** No CI secret, no anonymous-clone
+  gap, no container secret wiring. The fail-closed `KONRO_ACCESS_TOKEN`
+  wiring that was staged on the noren branch was REMOVED at the flip
+  (an empty-secret insteadOf rewrite would have broken anonymous
+  fetches).
+- **P2. MOOT** (followed from the private-konro case P1 closed).
+- **P2a. Lock seeding (standing mechanic, applied twice):** konro's
+  Cargo.lock is seeded from noren's resolution — and the flip
+  RE-SEEDS from noren main @ 714e03e9 (the noren #6 supply-chain
+  merge 8b021b00: curve 5.1.1 unified, ed25519-dalek 3.0.0,
+  advisory-clean url/serde_json), per that round's recorded note that
+  the step-3 flip inherits the unified tree. A fresh resolution
+  drifts pre-release reqs (ort rc.13 → rc.15 broke navra-model's
+  pinned API in the dry-run). Same discipline for any future split:
+  seed the lock, don't re-resolve blind.
+- **P3. RECORDED: the pentest substitution is the agentic round,
+  POST-SHRINK** — a standing obligation carried by Phase 2's S7 (0.5-1
+  day, auditor personas against the shrunk surface + the konro
+  module's mint path). Not flip-blocking.
 - **P3.** Confirm the pentest substitution choice (design §5): agentic
   round post-shrink (recommended) or queued. Record on noren #3 either
   way (the ruling requires the choice recorded).
@@ -93,29 +99,36 @@ noren URL, not the konro one). konro's workspace needs no patch.
    noren #3 cross-reference; status entries both repos; `.lean`
    activity logs. (~30 min.)
 
-## Phase 2 — the shrink (est. 2-4 days, separately revertible)
+## Phase 2 — the shrink (est. 2-4 days, separately revertible) — POSTURE: FEATURE-GATE (owner ruling, 2026-12-28)
 
 Sequenced per design §6; each numbered step is a branch + PR + gates
 (commit -s, push per step). The riding conditions are woven in at
-their recorded positions.
+their recorded positions. **The owner's ruling: cut-crate integrations
+are GATED behind default-off features, not deleted** — each cut crate
+stays a workspace member; its server integration sits behind
+`#[cfg(feature = "<crate>")]`; `default` builds compile the lean
+gateway exactly as if the crate were cut, and the integration remains
+one flag away. This is Phase 2's own session window (2-4 days of
+per-crate PRs), planned cold from this section.
 
 - **S1. model-hub URL fixes FIRST** (riding condition). Fix the
   registry-2 manifest fetch templates in navra-model-hub (the `{name}`
   placeholder used where the registry host belongs), with tests against
   the pinned fixture manifests. ~0.5d.
-- **S2. Server surgery, one cut crate at a time** (delete, not
-  feature-gate — design §6): cognitive (its server edge is transient
-  post-move), memory, rag, vision, voice, tui, model-runtime,
-  model-server. Each: remove the server's integration module + config
-  keys + schema entries, drop the workspace member, run the server
-  bin-unit battery + clippy. Order shortest-edge-first (voice, vision,
+- **S2. Server surgery, one cut crate at a time** (feature-gate per
+  the ruling): cognitive, memory, rag, vision, voice, tui,
+  model-runtime, model-server — each integration behind a default-off
+  feature (integration module + config keys + schema entries gated;
+  crate remains a member; the feature-gated builds must compile BOTH
+  ways, default-off in CI). Order shortest-edge-first (voice, vision,
   tui are shallow; memory/rag/cognitive are deeper; model-runtime/
-  model-server touch the embedded features). Delete navra-ui + navra-react
-  stubs (unmanaged JS dirs) in the same phase. kv-cache transfers to
+  model-server touch the embedded features). Delete navra-ui +
+  navra-react stubs (unmanaged JS dirs — the ruling covers
+  integrations, not stubs) in the same phase. kv-cache transfers to
   tempura per the consolidation ruling (coordinate a tempura-round
   landing; until then it stays put — do not strand it).
-- **S3. benchmarks surgery:** drop the memory/rag/cognitive benches
-  (konro-cognitive dep goes with it); keep auth/model/core/safety-hooks
+- **S3. benchmarks surgery:** gate the memory/rag/cognitive benches
+  behind the same features; keep auth/model/core/safety-hooks
   coverage. ~0.5d.
 - **S4. navra-server test un-exclusion** (riding condition): port the
   guarded runner to CI (serialized integration binaries, watchdog,
@@ -124,14 +137,14 @@ their recorded positions.
 - **S5. Kani accounting closure:** noren's drift gate lands with the
   post-shrink count (168 − 30 moved − 32 cut = 106); konro's stays 30.
   kv-cache's 16 transfer to tempura's accounting at its landing; the
-  other 16 cut-crate harnesses die with their crates, recorded on
-  noren #3.
+  other 16 cut-crate harnesses stay with their (gated) crates — still
+  counted, run under the gated battery.
 - **S6. README register pass** (riding condition): noren README/TESTING
-  describe the kept surface honestly (STATUS grammar, no goal
+  describe the kept + gated surface honestly (STATUS grammar, no goal
   borrowing status claims); konro README carries the moved crate
   table. ~1h.
-- **S7. Pentest** (per P3): the agentic round against the shrunk
-  surface, OR recorded skip with it queued. Record on noren #3.
+- **S7. Pentest (the standing obligation):** the agentic round against
+  the shrunk surface. Record on noren #3.
 
 *Rollback:* each S-step is its own PR — revert independently. The
 shrink never touches konro.
@@ -149,10 +162,10 @@ shrink never touches konro.
 
 | risk | class | mitigation |
 |---|---|---|
-| noren CI cannot fetch konro | flip-blocking without P1/P2 | P1 (public) or P2 (secret) — owner precondition |
+| ~~noren CI cannot fetch konro~~ | RESOLVED (P1: konro public) | no credential path needed anywhere; the staged secret wiring was removed at the flip |
 | Cargo.lock rev pinning across the mutual git deps | known-cost | Phase 1.2 repoints + lock regen; revs frozen per side |
 | Un-exclusion surfaces red server tests | known-cost | S4 budgeted 1-2h; failures are the condition working as intended |
 | Two-repo bisect complexity post-flip | known-cost | konro #1 records both main SHAs at the flip; future bisects start from that pair |
 | kv-cache stranded between repos | known-cost | S2 keeps kv-cache in place until tempura's round lands it |
-| fishtank `~/.cargo` owned by a foreign container UID (525287) | known-cost (infra, flagged for lab hygiene) | flip-day builds use an isolated `CARGO_HOME` (validated by the dry-run); the ownership repair is a lab-hygiene item, not this flip's scope |
+| fishtank `~/.cargo` owned by a foreign container UID | known-cost (infra, flagged for lab hygiene) | flip-day builds use an isolated `CARGO_HOME` (validated by the dry-run); the ownership repair is a lab-hygiene item, not this flip's scope |
 | co-resident-load sensitivity of the determinism arms | scheduling | all fishtank compute for this flip is window-granted by the master; nothing runs alongside the tempura arms |
