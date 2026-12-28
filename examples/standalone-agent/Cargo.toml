@@ -1,0 +1,18 @@
+[package]
+name = "konro-standalone-agent"
+version = "0.1.0"
+edition = "2024"
+
+# Empty workspace table prevents Cargo from auto-discovering
+# the parent konro workspace. This example is standalone.
+[workspace]
+
+[dependencies]
+konro-agent = { path = "../../konro-agent" }
+# The model layer stays in noren (the graduation's cross-repo edge);
+# this standalone example resolves it directly from the noren repo.
+navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

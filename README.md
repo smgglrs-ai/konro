@@ -51,13 +51,32 @@ mcpd → myelix → smgglrs → navra → **noren** — and now its harness
 
 The graduation sequence (per the org's decision, 2026-12-24):
 
-1. [ ] **The adapters** (this repo's first issue): the lease-provider trait
+1. [x] **The adapters** (this repo's first issue): the lease-provider trait
        (the `lab` file-lock backend + noren's SandboxClaim behind one
        interface), the gh-issues board backend, personas-as-capability-sets.
        Built inside noren's workspace where the 178k LOC of context lives.
-2. [ ] **The dogfood wave**: one real org wave through the noren-based
-       harness. The proof.
+       **Landed** (noren main @ 79f8e044, PR #5).
+2. [x] **The dogfood wave**: one real org wave through the noren-based
+       harness. The proof. **Landed** (noren main @ 42c6cff0, PR #7; the
+       wave's verdict + 21 audit findings on konro #1).
 3. [ ] **The move**: agent + flow + adapters graduate here. noren keeps
-       gateway + security core + toolbox + UX.
+       gateway + security core + toolbox + UX. **Dry-run ready** (branch
+       `step3-graduation`, nothing merged): the design + flip plan are in
+       `docs/graduation/`; the flip itself is the owner's call.
+
+## The crates (branch `step3-graduation` — the step-3 payload)
+
+| crate | what it is |
+|---|---|
+| `konro-agent` | the agent SDK + standalone binary (from navra-agent) |
+| `konro-flow` | the declarative multi-agent flow engine (from navra-flow) |
+| `konro-cognitive` | the persona/directive loader + prompt weaver (from navra-cognitive — forced by agent+flow's non-optional dependency) |
+| `konro-adapters` | the lease providers, the gh-issues board, personas-as-capability-sets (built here in spirit, born in noren) |
+
+Dependency direction: konro depends on noren (git) for `navra-auth`,
+`navra-protocol`, `navra-model`, `navra-safety-hooks` — the security
+core + model layer; noren's gateway depends on konro (git) for the
+agent runtime. The full analysis and the design's corrected feet:
+`docs/graduation/step3-design.md` §1.2.
 
 Apache-2.0 (inheriting the org default; LICENSE lands with the first code).

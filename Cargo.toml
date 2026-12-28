@@ -1,0 +1,81 @@
+[workspace]
+resolver = "2"
+members = [
+    "konro-cognitive",
+    "konro-agent",
+    "konro-flow",
+    "konro-adapters",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.98"
+homepage = "https://github.com/smgglrs-ai/konro"
+repository = "https://github.com/smgglrs-ai/konro"
+# Crates are consumed from this repository only; never published.
+publish = false
+
+[workspace.dependencies]
+# --- the noren edge -------------------------------------------------------
+# The graduation's cross-repo dependency feet (noren #3 / konro #1 step 3):
+# navra-auth (the security core) and navra-protocol are the sanctioned
+# direction; navra-model + navra-safety-hooks are the mechanical reality
+# of what konro-agent/konro-flow consume (see
+# docs/graduation/step3-design.md §1.2 for the analysis and the surgery
+# alternative that was rejected). navra-responses is a dev/test-only edge.
+# Pinned to noren's main branch; Cargo.lock freezes the resolved rev.
+# default-features = false at the workspace level: members that want a
+# dep's defaults (konro-flow takes navra-auth's "desktop") add the
+# features explicitly — the inheritance rule forbids the other direction.
+navra-auth = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-protocol = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+navra-responses = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
+# --- externals (pins carried from noren @ 6ba64ea1, 2026-12-25) -----------
+# LOCK SEEDING: Cargo.lock in this repo is seeded from noren's
+# resolution — do NOT delete it to "re-resolve clean". A blank lock
+# drifts pre-release reqs (ort rc.13 -> rc.15 broke navra-model's
+# pinned API; the dry-run recorded it). See
+# docs/graduation/step3-flip-plan.md, "Standing mechanic: LOCK SEEDING".
+async-trait = "0.1"
+reqwest = { version = "0.13", features = ["json", "multipart", "rustls"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+rmcp = { version = "3.9", features = [
+    "server",
+    "client",
+    "macros",
+    "schemars",
+    "transport-io",
+    "transport-child-process",
+    "transport-streamable-http-server",
+    "transport-streamable-http-client-reqwest",
+    "reqwest",
+] }
+rusqlite = { version = "0.41", features = ["bundled"] }
+vstd = { version = "0.0.0-2026-06-14-0213", default-features = false }
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(verus_keep_ghost)', 'cfg(verus_keep_ghost_body)'] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.container]
+inherits = "release"
+panic = "abort"
+# Thin LTO (carried from noren): keeps most of the size/perf benefit
+# of fat LTO at a fraction of peak link memory.
+lto = "thin"
+codegen-units = 16

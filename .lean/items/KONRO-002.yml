@@ -1,0 +1,25 @@
+id: KONRO-002
+title: "Token soundness, konro side: spec versioning stamp + persona claim mint + registry re-mint path"
+status: planned
+priority: high
+effort: 1-2d
+depends_on: ["KONRO-001"]
+feeds: []
+source: wave A audits (A1-F2, A1-F10/A2-F2) — konro #1 step-3 design D2/D3
+description: |
+  The konro-adapters companions to noren's NAVRA-177 (the navra-auth
+  surface work): stamp a spec version (content-hash of the
+  canonicalized persona set) into minted tokens; mint an explicit
+  persona claim so resolution binds mint provenance instead of
+  capability shape (the orchestrator-shape forgery closes); a loud
+  re-mint error on spec/version mismatch (the b5da5f5c silent-demotion
+  class). Wire format changes land with a grandfathering path for
+  standing tokens.
+acceptance:
+  - Minted tokens carry spec version + persona claim
+  - Shape-forged orchestrator token gets the default policy, not None (test)
+  - Spec edit invalidates standing tokens with a re-mint-naming error (test)
+scope:
+  - konro-adapters/src/personas/
+verification:
+  quick: cargo test -p konro-adapters
