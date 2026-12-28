@@ -1,0 +1,13 @@
+# GENERATED — do not edit. Source of truth: .lean/items/*.yml
+# 1 completed items
+# Regenerate: bash ~/.claude/lean/scripts/generate-plan.sh
+
+version: 1
+
+items:
+  - id: "KONRO-001"
+    title: "Graduation step 3: land the move (the flip)"
+    status: done
+    priority: high
+    effort: dry-run done; flip 2-3h + CI queue
+

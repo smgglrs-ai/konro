@@ -1,6 +1,6 @@
 id: KONRO-001
 title: "Graduation step 3: land the move (the flip)"
-status: in_progress
+status: done
 priority: high
 effort: dry-run done; flip 2-3h + CI queue
 depends_on: []

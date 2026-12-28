@@ -1,19 +1,14 @@
 # GENERATED — do not edit. Source of truth: .lean/items/*.yml
+# 1 active items
 # Regenerate: bash ~/.claude/lean/scripts/generate-plan.sh
 
 version: 1
 
 items:
-  - id: "KONRO-001"
-    title: "Graduation step 3: land the move (the flip)"
-    status: in_progress
-    priority: high
-    effort: dry-run done; flip 2-3h + CI queue
-    feeds: []
-
   - id: "KONRO-002"
     title: "Token soundness, konro side: spec versioning stamp + persona claim mint + registry re-mint path"
     status: planned
     priority: high
     effort: 1-2d
     depends_on: ['KONRO-001']
+
