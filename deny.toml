@@ -76,19 +76,20 @@ yanked = "deny"
 # as the dependency chains offer maintained replacements.
 
 ignore = [
+    # `paste` is no longer maintained. Reached in konro's --all-features
+    # tree via the cedar-policy chain (navra-auth's cedar feature).
+    # Macro-only crate, no runtime code. Same rationale as noren's
+    # deny.toml.
+    "RUSTSEC-2024-0436",
+
     # `unsafe-libyaml` is unmaintained. Vendored C in serde_yaml,
     # which is itself unmaintained; serde_yaml is still required by
     # konro-cognitive/konro-flow.
     "RUSTSEC-2024-0449",
 
-    # `rustls-pemfile` is unmaintained. The functionality moved into
-    # rustls-pki-types; still pulled in transitively by the rustls
-    # ecosystem.
-    "RUSTSEC-2025-0134",
-
     # The zbus/zvariant family is unmaintained following upstream's
     # archive. Required by keyring/secret-service via navra-auth's
-    # default features (Linux credential storage).
+    # desktop feature (Linux credential storage).
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
@@ -96,4 +97,9 @@ ignore = [
     # `chrono` is unmaintained. Deeply embedded across the dependency
     # graph. The jiff migration is a cross-repo source change.
     "RUSTSEC-2026-0543",
+
+    # `chrono-tz` is unmaintained (same chronotope announcement).
+    # Required by dsntk-feel-temporal in navra-model's tree under
+    # --all-features. Same rationale as noren's deny.toml.
+    "RUSTSEC-2026-0555",
 ]
