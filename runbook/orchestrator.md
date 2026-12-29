@@ -27,8 +27,9 @@ Layer 4 (scripts):     the WORK — deterministic, resumable, cheap.
 
 ## The wave pattern
 
-1. **Preflight**: claim leases (`lab claim`, TTL ≤ 12h — the refresh IS the
-   liveness proof); probe resources (memory, GPU, disk); read the board's
+1. **Preflight**: claim leases (`lab claim`, TTL ≤ 2h, refreshed by
+   periodic `lab touch` — the refresh IS the liveness proof; owner ruling
+   2026-12-29); probe resources (memory, GPU, disk); read the board's
    unblocked issues + the project's status entry; verify the git state
    (fetch; behind-count; NEVER trust a stale checkout — check before
    planning from any file).
