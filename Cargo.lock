@@ -1347,7 +1347,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2194,7 +2194,7 @@ name = "konro-adapters"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "navra-auth",
+ "noren-auth",
  "regex-lite",
  "serde",
  "serde_json",
@@ -2211,11 +2211,11 @@ dependencies = [
  "async-trait",
  "chrono",
  "konro-cognitive",
- "navra-auth",
- "navra-model",
- "navra-protocol",
- "navra-responses",
- "navra-safety-hooks",
+ "noren-auth",
+ "noren-model",
+ "noren-protocol",
+ "noren-responses",
+ "noren-safety-hooks",
  "regex-lite",
  "reqwest",
  "rmcp",
@@ -2237,7 +2237,7 @@ name = "konro-cognitive"
 version = "0.1.0"
 dependencies = [
  "hex",
- "navra-protocol",
+ "noren-protocol",
  "rusqlite",
  "serde",
  "serde_json",
@@ -2257,11 +2257,11 @@ dependencies = [
  "async-trait",
  "konro-agent",
  "konro-cognitive",
- "navra-auth",
- "navra-model",
- "navra-protocol",
- "navra-responses",
- "navra-safety-hooks",
+ "noren-auth",
+ "noren-model",
+ "noren-protocol",
+ "noren-responses",
+ "noren-safety-hooks",
  "rmcp",
  "roxmltree",
  "rusqlite",
@@ -2507,144 +2507,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "navra-auth"
-version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "anyhow",
- "async-trait",
- "axum",
- "base64 0.22.1",
- "blake3",
- "bs58",
- "ciborium",
- "dirs",
- "dsntk-feel",
- "dsntk-model",
- "dsntk-model-evaluator",
- "ed25519-dalek",
- "futures-util",
- "glob",
- "hex",
- "jsonwebtoken",
- "keyring",
- "navra-protocol",
- "oauth2",
- "oauth2-reqwest",
- "rand 0.8.8",
- "regex-lite",
- "reqwest",
- "schemars",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
- "ureq",
- "url",
- "uuid",
- "vstd",
- "zbus",
- "zeroize",
-]
-
-[[package]]
-name = "navra-model"
-version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "async-stream",
- "futures-util",
- "navra-responses",
- "ndarray",
- "ort",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tokenizers",
- "tokio",
- "tracing",
- "vstd",
-]
-
-[[package]]
-name = "navra-protocol"
-version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "base64 0.22.1",
- "reqwest",
- "rmcp",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tokio",
- "tracing",
- "vstd",
-]
-
-[[package]]
-name = "navra-responses"
-version = "0.1.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "navra-safety"
-version = "0.1.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "dirs",
- "navra-model",
- "ndarray",
- "ort",
- "regex-lite",
- "serde",
- "serde_json",
- "thiserror 2.0.20",
- "tokenizers",
- "tracing",
- "vstd",
-]
-
-[[package]]
-name = "navra-safety-hooks"
-version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#714e03e9c7b473cc8f97483fe669b98580479544"
-dependencies = [
- "anyhow",
- "async-trait",
- "dirs",
- "glob",
- "hex",
- "htmd",
- "navra-auth",
- "navra-model",
- "navra-protocol",
- "navra-safety",
- "ndarray",
- "ort",
- "regex-lite",
- "schemars",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2 0.10.9",
- "thiserror 2.0.20",
- "tokenizers",
- "tokio",
- "tracing",
- "uuid",
- "vstd",
-]
-
-[[package]]
 name = "ndarray"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2685,6 +2547,145 @@ checksum = "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a"
 dependencies = [
  "memchr",
  "minimal-lexical",
+]
+
+[[package]]
+name = "noren-auth"
+version = "0.5.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "blake3",
+ "bs58",
+ "ciborium",
+ "dirs",
+ "dsntk-feel",
+ "dsntk-model",
+ "dsntk-model-evaluator",
+ "ed25519-dalek",
+ "futures-util",
+ "glob",
+ "hex",
+ "jsonwebtoken",
+ "keyring",
+ "noren-protocol",
+ "oauth2",
+ "oauth2-reqwest",
+ "rand 0.8.8",
+ "regex-lite",
+ "reqwest",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "ureq",
+ "url",
+ "uuid",
+ "vstd",
+ "zbus",
+ "zeroize",
+]
+
+[[package]]
+name = "noren-model"
+version = "0.5.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "async-stream",
+ "futures-util",
+ "ndarray",
+ "noren-responses",
+ "openai-wire",
+ "ort",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokenizers",
+ "tokio",
+ "tracing",
+ "vstd",
+]
+
+[[package]]
+name = "noren-protocol"
+version = "0.5.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "base64 0.22.1",
+ "reqwest",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "vstd",
+]
+
+[[package]]
+name = "noren-responses"
+version = "0.1.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "noren-safety"
+version = "0.1.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "dirs",
+ "ndarray",
+ "noren-model",
+ "ort",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokenizers",
+ "tracing",
+ "vstd",
+]
+
+[[package]]
+name = "noren-safety-hooks"
+version = "0.5.0"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#83b3c93dafaf36c838464977dea298b130a78bbe"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "dirs",
+ "glob",
+ "hex",
+ "htmd",
+ "ndarray",
+ "noren-auth",
+ "noren-model",
+ "noren-protocol",
+ "noren-safety",
+ "ort",
+ "regex-lite",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2 0.10.9",
+ "thiserror 2.0.20",
+ "tokenizers",
+ "tokio",
+ "tracing",
+ "uuid",
+ "vstd",
 ]
 
 [[package]]
@@ -2808,6 +2809,15 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "openai-wire"
+version = "0.1.0"
+source = "git+https://github.com/smgglrs-ai/openai-wire?tag=v0.1.0#4c90b50efcf48eb50e59649284785aafd57f2f37"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "openssl-probe"
@@ -3231,7 +3241,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3653,7 +3663,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3712,7 +3722,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4287,7 +4297,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5129,7 +5139,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
