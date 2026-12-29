@@ -1,18 +1,18 @@
 # Standalone Agent Example
 
-A CLI binary that runs a single task through a navra MCP gateway using the
+A CLI binary that runs a single task through a noren MCP gateway using the
 `konro-agent` SDK.
 
 ## What it does
 
-1. Connects to an MCP server (navra gateway or any MCP-compatible server)
+1. Connects to an MCP server (noren gateway or any MCP-compatible server)
 2. Discovers available tools
 3. Sends the user's prompt through the ReAct tool-use loop
 4. Prints the agent's response and a run summary (iterations, tokens, tool calls)
 
 ## Prerequisites
 
-- **navra** running locally: `navra serve`
+- **noren** running locally: `noren serve`
 - **Ollama** with a model pulled: `ollama pull granite3.3:8b`
 
 ## Usage
@@ -53,7 +53,7 @@ cargo run -- \
   --prompt "Review the code in src/main.rs"
 ```
 
-### Anthropic (via navra-model AnthropicBackend)
+### Anthropic (via noren-model AnthropicBackend)
 
 The example uses `OpenAiBackend` which works with any OpenAI-compatible API.
 For native Anthropic support, modify `main.rs` to use `AnthropicBackend`:

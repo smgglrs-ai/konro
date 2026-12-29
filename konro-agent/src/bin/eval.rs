@@ -5,7 +5,7 @@
 //! and fetches results when done. Handles server restarts between runs.
 //!
 //! Usage:
-//!   navra-eval --endpoint http://localhost:9315/mcp \
+//!   noren-eval --endpoint http://localhost:9315/mcp \
 //!     --flow review-lite \
 //!     --projects /path/to/project1,/path/to/project2 \
 //!     --runs 3 \
@@ -33,16 +33,16 @@ impl EvalConfig {
     fn from_env() -> Self {
         let endpoint = std::env::var("NAVRA_ENDPOINT")
             .unwrap_or_else(|_| "http://localhost:9315/mcp".to_string());
-        let flow_name = std::env::var("NAVRA_FLOW").unwrap_or_else(|_| "review-lite".to_string());
+        let flow_name = std::env::var("NOREN_FLOW").unwrap_or_else(|_| "review-lite".to_string());
         let output_dir = PathBuf::from(
-            std::env::var("NAVRA_EVAL_OUTPUT").unwrap_or_else(|_| "results/s9-eval".to_string()),
+            std::env::var("NOREN_EVAL_OUTPUT").unwrap_or_else(|_| "results/s9-eval".to_string()),
         );
-        let runs: usize = std::env::var("NAVRA_EVAL_RUNS")
+        let runs: usize = std::env::var("NOREN_EVAL_RUNS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(3);
 
-        let project_paths = std::env::var("NAVRA_EVAL_PROJECTS").unwrap_or_else(|_| {
+        let project_paths = std::env::var("NOREN_EVAL_PROJECTS").unwrap_or_else(|_| {
             let home = std::env::var("HOME").unwrap_or_default();
             format!(
                 "{home}/Code/github.com/fabiendupont/synthos,\

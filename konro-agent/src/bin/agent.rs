@@ -1,23 +1,23 @@
 //! Standalone konro-agent binary for container execution.
 //!
 //! Reads configuration from environment variables and runs a single
-//! agent task against a navra gateway, printing the result as JSON.
+//! agent task against a noren gateway, printing the result as JSON.
 //!
 //! # Environment variables
 //!
 //! | Variable | Required | Description |
 //! |---|---|---|
 //! | `NAVRA_ENDPOINT` | yes | Gateway MCP URL |
-//! | `NAVRA_TOKEN` | no | Scoped capability token |
-//! | `NAVRA_MODEL_ENDPOINT` | yes | Model server URL (e.g. `http://model-server:8080/v1`) |
-//! | `NAVRA_MODEL_NAME` | no* | Model name (e.g. `nemotron-omni`) |
-//! | `NAVRA_PERSONA` | no | Persona name (loads from cognitive core) |
-//! | `NAVRA_TASK` | no* | Prompt/mandate to execute |
-//! | `NAVRA_MAX_ITERATIONS` | no | Iteration cap (default 30) |
-//! | `NAVRA_COGNITIVE_CORE` | no | Path to cognitive_core directory |
-//! | `NAVRA_OUTPUT_SCHEMA` | no | JSON schema to constrain model output format |
+//! | `NOREN_TOKEN` | no | Scoped capability token |
+//! | `NOREN_MODEL_ENDPOINT` | yes | Model server URL (e.g. `http://model-server:8080/v1`) |
+//! | `NOREN_MODEL_NAME` | no* | Model name (e.g. `nemotron-omni`) |
+//! | `NOREN_PERSONA` | no | Persona name (loads from cognitive core) |
+//! | `NOREN_TASK` | no* | Prompt/mandate to execute |
+//! | `NOREN_MAX_ITERATIONS` | no | Iteration cap (default 30) |
+//! | `NOREN_COGNITIVE_CORE` | no | Path to cognitive_core directory |
+//! | `NOREN_OUTPUT_SCHEMA` | no | JSON schema to constrain model output format |
 //!
-//! *Poll mode: when `NAVRA_TASK` is not set, the agent polls
+//! *Poll mode: when `NOREN_TASK` is not set, the agent polls
 //! `GET /api/agent/task` on the gateway (derived from
 //! `NAVRA_ENDPOINT`) with its token until a task is assigned, then
 //! runs it and publishes the result to `POST /api/agent/result`.
@@ -25,7 +25,7 @@
 //! per-spawn env, and how tasks are redelivered after a pod
 //! restart. In poll mode the task, model name, persona, and
 //! iteration cap come from the task spec; env values (if set) take
-//! precedence. When `NAVRA_SANDBOX_NAME` is set (downward API in
+//! precedence. When `NOREN_SANDBOX_NAME` is set (downward API in
 //! the warm-pool SandboxTemplate), it is sent as `X-Navra-Sandbox`
 //! so the gateway can route warm-pool adoption to the right
 //! teammate and mint a fresh token.
@@ -81,7 +81,7 @@ fn api_url(endpoint: &str, path: &str) -> String {
 /// yet — keep polling. 404 is also retried (the teammate may not be
 /// registered at the gateway yet). Auth failures are fatal.
 ///
-/// When `NAVRA_SANDBOX_NAME` is set (downward API in the warm-pool
+/// When `NOREN_SANDBOX_NAME` is set (downward API in the warm-pool
 /// SandboxTemplate), it is sent as the `X-Navra-Sandbox` header so
 /// the gateway can map this pod to the teammate registered for the
 /// adopted sandbox and mint a fresh token (warm-pool adoption).
@@ -89,13 +89,13 @@ async fn fetch_task_spec(endpoint: &str, token: Option<&str>) -> Result<TaskSpec
     let url = api_url(endpoint, "/api/agent/task");
     let client = konro_agent::http_client_with_timeout(Duration::from_secs(30));
     let deadline = Duration::from_secs(
-        env::var("NAVRA_TASK_POLL_TIMEOUT_SECS")
+        env::var("NOREN_TASK_POLL_TIMEOUT_SECS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(600),
     );
     let started = std::time::Instant::now();
-    let sandbox_name = env::var("NAVRA_SANDBOX_NAME").ok();
+    let sandbox_name = env::var("NOREN_SANDBOX_NAME").ok();
 
     loop {
         let mut req = client.get(&url);
@@ -181,12 +181,12 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let endpoint = required_env("NAVRA_ENDPOINT")?;
-    let model_endpoint = required_env("NAVRA_MODEL_ENDPOINT")?;
-    let token = env::var("NAVRA_TOKEN").ok();
+    let model_endpoint = required_env("NOREN_MODEL_ENDPOINT")?;
+    let token = env::var("NOREN_TOKEN").ok();
 
     // Poll mode when no task is baked into env: warm-pool adoption
     // or restart redelivery.
-    let poll_spec = if env::var("NAVRA_TASK").is_err() {
+    let poll_spec = if env::var("NOREN_TASK").is_err() {
         Some(fetch_task_spec(&endpoint, token.as_deref()).await?)
     } else {
         None
@@ -198,32 +198,32 @@ async fn run() -> Result<(), String> {
     let token = poll_spec.as_ref().and_then(|s| s.token.clone()).or(token);
     let token = token.filter(|t| !t.is_empty());
 
-    let task = env::var("NAVRA_TASK")
+    let task = env::var("NOREN_TASK")
         .ok()
         .or_else(|| poll_spec.as_ref().and_then(|s| s.task.clone()))
-        .ok_or("no task available (set NAVRA_TASK or serve one via the gateway)")?;
-    let model_name = env::var("NAVRA_MODEL_NAME")
+        .ok_or("no task available (set NOREN_TASK or serve one via the gateway)")?;
+    let model_name = env::var("NOREN_MODEL_NAME")
         .ok()
         .or_else(|| poll_spec.as_ref().and_then(|s| s.model.clone()))
-        .ok_or("NAVRA_MODEL_NAME is required but not set")?;
-    let persona_name = env::var("NAVRA_PERSONA")
+        .ok_or("NOREN_MODEL_NAME is required but not set")?;
+    let persona_name = env::var("NOREN_PERSONA")
         .ok()
         .or_else(|| poll_spec.as_ref().and_then(|s| s.persona.clone()));
-    let cognitive_core_path = env::var("NAVRA_COGNITIVE_CORE").ok();
-    let output_schema: Option<serde_json::Value> = env::var("NAVRA_OUTPUT_SCHEMA")
+    let cognitive_core_path = env::var("NOREN_COGNITIVE_CORE").ok();
+    let output_schema: Option<serde_json::Value> = env::var("NOREN_OUTPUT_SCHEMA")
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok());
-    let max_iterations: usize = env::var("NAVRA_MAX_ITERATIONS")
+    let max_iterations: usize = env::var("NOREN_MAX_ITERATIONS")
         .ok()
         .and_then(|v| v.parse().ok())
         .or_else(|| poll_spec.as_ref().and_then(|s| s.max_iterations))
         .unwrap_or(30);
     let spec_temperature = poll_spec.as_ref().and_then(|s| s.temperature);
-    let context_window: Option<u32> = env::var("NAVRA_CONTEXT_WINDOW")
+    let context_window: Option<u32> = env::var("NOREN_CONTEXT_WINDOW")
         .ok()
         .and_then(|v| v.parse().ok());
 
-    // Build model backend. The NAVRA_TOKEN (a delegated capability
+    // Build model backend. The NOREN_TOKEN (a delegated capability
     // token when spawned by the gateway) authenticates model calls
     // when the model endpoint is the gateway's /v1 proxy — so
     // teammate model traffic flows through the same
@@ -355,8 +355,8 @@ mod tests {
         let spec = TaskSpec::from_json(&serde_json::json!({
             "task": "do the thing",
             "model": "granite3.3:8b",
-            "token": "navra_cap_v1.abc.def"
+            "token": "noren_cap_v1.abc.def"
         }));
-        assert_eq!(spec.token.as_deref(), Some("navra_cap_v1.abc.def"));
+        assert_eq!(spec.token.as_deref(), Some("noren_cap_v1.abc.def"));
     }
 }

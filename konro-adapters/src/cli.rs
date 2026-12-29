@@ -3,7 +3,7 @@
 //! Both process-spawning backends ([`crate::lease::SandboxClaimProvider`]
 //! for `kubectl`, [`crate::board::GhBoard`]] for `gh`) externalize their
 //! process spawn behind [`CliRunner`], following the seam
-//! `navra-server/src/agent_spawn.rs` uses for kubectl. Production code
+//! `noren-server/src/agent_spawn.rs` uses for kubectl. Production code
 //! uses [`TokioCliRunner`]; tests use a scripted fake so no test needs a
 //! cluster, a token, or the network (an unrun harness is a vacuous pass).
 

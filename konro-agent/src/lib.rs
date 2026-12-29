@@ -79,16 +79,16 @@ pub use trace::{
 // deps and import from the source crates instead.
 pub use audit::{AuditSink, SharedAuditSink};
 pub use convert::tool_def_to_response;
-pub use navra_auth::identity::{CapSigner, Ed25519Signer, load_or_create_file_identity};
-pub use navra_auth::ifc::TaintTracker;
-pub use navra_model::{
+pub use noren_auth::identity::{CapSigner, Ed25519Signer, load_or_create_file_identity};
+pub use noren_auth::ifc::TaintTracker;
+pub use noren_model::{
     AnthropicBackend, CreateResponseRequest, FunctionCallItem, FunctionCallOutputContent,
     FunctionCallOutputItem, InputContent, InputItem, ItemStatus, Locality, MessageItem,
     MessageRole, ModelBackend, ModelResponse, OpenAiBackend, OutputContent, OutputItem,
     ReasoningItem, ResponseFormat, ResponseStatus, ResponseTool, ResponseToolChoice, StreamEvent,
 };
-pub use navra_protocol::label::DataLabel;
-pub use navra_protocol::{
+pub use noren_protocol::label::DataLabel;
+pub use noren_protocol::{
     CallToolParams, CallToolResult, Content, PromptDefinition, ResourceDefinition, ToolDefinition,
 };
-pub use navra_safety_hooks::safety::FilterPipeline;
+pub use noren_safety_hooks::safety::FilterPipeline;

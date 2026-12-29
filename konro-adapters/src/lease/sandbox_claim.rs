@@ -1,7 +1,7 @@
 //! The SandboxClaim backend: noren's Kubernetes warm-pool claim behind
 //! the [`LeaseProvider`] trait.
 //!
-//! Mirrors `navra-server/src/agent_spawn.rs`: manifests applied via
+//! Mirrors `noren-server/src/agent_spawn.rs`: manifests applied via
 //! `kubectl apply -f -` (stdin), deletion ignoring missing resources,
 //! and the claim name as the resource name. The CRD
 //! (`extensions.agents.x-k8s.io/v1beta1`, `kind: SandboxClaim`) carries
@@ -185,7 +185,7 @@ pub fn build_sandbox_claim_manifest(
 }
 
 /// Read a [`LeaseRecord`] off a SandboxClaim JSON object. Returns
-/// `None` for claims without konro lease annotations (navra-server's
+/// `None` for claims without konro lease annotations (noren-server's
 /// own pool infra is not an org lease).
 fn record_from_manifest(manifest: &serde_json::Value) -> Option<LeaseRecord> {
     let annotations = manifest.get("metadata")?.get("annotations")?.as_object()?;
@@ -197,7 +197,7 @@ fn record_from_manifest(manifest: &serde_json::Value) -> Option<LeaseRecord> {
             .unwrap_or_default()
             .to_string()
     };
-    // Only konro-managed claims are leases (navra-server's own claims
+    // Only konro-managed claims are leases (noren-server's own claims
     // are pool infra, not org leases).
     let resource_key = format!("{ANNOTATION_PREFIX}/resource");
     if !annotations.contains_key(&resource_key) {
@@ -410,7 +410,7 @@ mod tests {
 
     #[test]
     fn claim_name_sanitizes() {
-        assert_eq!(claim_name_for("navra-agents"), "konro-lease-navra-agents");
+        assert_eq!(claim_name_for("noren-agents"), "konro-lease-noren-agents");
         assert_eq!(
             claim_name_for("GB10_Pool/9b99"),
             "konro-lease-gb10-pool-9b99"
@@ -421,22 +421,22 @@ mod tests {
 
     #[test]
     fn manifest_structure() {
-        let req = req("navra-agents", "alice");
+        let req = req("noren-agents", "alice");
         let m = build_sandbox_claim_manifest(
-            "konro-lease-navra-agents",
-            "navra-agents",
+            "konro-lease-noren-agents",
+            "noren-agents",
             &req,
             1000,
             4600,
         );
         assert_eq!(m["apiVersion"], "extensions.agents.x-k8s.io/v1beta1");
         assert_eq!(m["kind"], "SandboxClaim");
-        assert_eq!(m["metadata"]["name"], "konro-lease-navra-agents");
+        assert_eq!(m["metadata"]["name"], "konro-lease-noren-agents");
         assert_eq!(
             m["metadata"]["labels"]["app.kubernetes.io/managed-by"],
             "konro"
         );
-        assert_eq!(m["spec"]["warmPoolRef"]["name"], "navra-agents");
+        assert_eq!(m["spec"]["warmPoolRef"]["name"], "noren-agents");
         assert_eq!(
             m["metadata"]["annotations"]["konro.smgglrs.ai/holder"],
             "alice"
@@ -456,22 +456,22 @@ mod tests {
             )),
             // apply
             Ok(ProcessOutput::ok(
-                "sandboxclaim.apps/konro-lease-navra-agents created",
+                "sandboxclaim.apps/konro-lease-noren-agents created",
             )),
             // read-back get: adopted
             Ok(ProcessOutput::ok(manifest_json(
-                "konro-lease-navra-agents",
-                "navra-agents",
+                "konro-lease-noren-agents",
+                "noren-agents",
                 "alice",
                 now_secs() + 3600,
             ))),
         ]);
         let p = provider(runner);
-        let rec = p.claim(&req("navra-agents", "alice")).await.unwrap();
-        assert_eq!(rec.resource, "navra-agents");
+        let rec = p.claim(&req("noren-agents", "alice")).await.unwrap();
+        assert_eq!(rec.resource, "noren-agents");
         assert_eq!(
             rec.acquired.as_deref(),
-            Some("konro-lease-navra-agents-sandbox")
+            Some("konro-lease-noren-agents-sandbox")
         );
     }
 
@@ -492,7 +492,7 @@ mod tests {
             },
             scripted.clone(),
         );
-        let rec = p.claim(&req("navra-agents", "alice")).await.unwrap();
+        let rec = p.claim(&req("noren-agents", "alice")).await.unwrap();
         assert_eq!(rec.acquired, None);
 
         let calls = scripted.calls();
@@ -515,13 +515,13 @@ mod tests {
     #[tokio::test]
     async fn claim_held_by_other() {
         let runner = ScriptedRunner::new(vec![Ok(ProcessOutput::ok(manifest_json(
-            "konro-lease-navra-agents",
-            "navra-agents",
+            "konro-lease-noren-agents",
+            "noren-agents",
             "bob",
             now_secs() + 3600,
         )))]);
         let p = provider(runner);
-        let err = p.claim(&req("navra-agents", "alice")).await.unwrap_err();
+        let err = p.claim(&req("noren-agents", "alice")).await.unwrap_err();
         match err {
             LeaseError::Held { holder, .. } => assert_eq!(holder, "bob"),
             other => panic!("expected Held, got {other:?}"),
@@ -532,8 +532,8 @@ mod tests {
     async fn claim_force_reclaims_expired() {
         let runner = ScriptedRunner::new(vec![
             Ok(ProcessOutput::ok(manifest_json(
-                "konro-lease-navra-agents",
-                "navra-agents",
+                "konro-lease-noren-agents",
+                "noren-agents",
                 "bob",
                 1000, // long expired
             ))),
@@ -541,7 +541,7 @@ mod tests {
             Ok(ProcessOutput::fail("Error from server (NotFound)")),
         ]);
         let p = provider(runner);
-        let mut r = req("navra-agents", "alice");
+        let mut r = req("noren-agents", "alice");
         r.force = true;
         let rec = p.claim(&r).await.unwrap();
         assert_eq!(rec.holder, "alice");
@@ -555,7 +555,7 @@ mod tests {
         ]);
         let p = provider(runner);
         assert!(matches!(
-            p.claim(&req("navra-agents", "alice")).await.unwrap_err(),
+            p.claim(&req("noren-agents", "alice")).await.unwrap_err(),
             LeaseError::Backend(_)
         ));
     }
@@ -565,7 +565,7 @@ mod tests {
         let runner = ScriptedRunner::new(vec![Ok(ProcessOutput::fail("(NotFound)"))]);
         let p = provider(runner);
         assert!(matches!(
-            p.touch("navra-agents", Duration::from_secs(60))
+            p.touch("noren-agents", Duration::from_secs(60))
                 .await
                 .unwrap_err(),
             LeaseError::NoClaim(_)
@@ -576,8 +576,8 @@ mod tests {
     async fn touch_reapplies_with_refreshed_expiry() {
         let runner = ScriptedRunner::new(vec![
             Ok(ProcessOutput::ok(manifest_json(
-                "konro-lease-navra-agents",
-                "navra-agents",
+                "konro-lease-noren-agents",
+                "noren-agents",
                 "alice",
                 now_secs() + 60,
             ))),
@@ -586,7 +586,7 @@ mod tests {
         let scripted = Arc::new(runner);
         let p = SandboxClaimProvider::new(SandboxClaimConfig::default(), scripted.clone());
         let rec = p
-            .touch("navra-agents", Duration::from_secs(7200))
+            .touch("noren-agents", Duration::from_secs(7200))
             .await
             .unwrap();
         assert!(rec.expires_at >= now_secs() + 7198);
@@ -603,7 +603,7 @@ mod tests {
         let runner = ScriptedRunner::new(vec![Ok(ProcessOutput::ok("deleted"))]);
         let scripted = Arc::new(runner);
         let p = SandboxClaimProvider::new(SandboxClaimConfig::default(), scripted.clone());
-        p.release("navra-agents", "alice").await.unwrap();
+        p.release("noren-agents", "alice").await.unwrap();
         let calls = scripted.calls();
         assert!(calls[0].1.contains(&"delete".to_string()));
         assert!(calls[0].1.contains(&"--ignore-not-found=true".to_string()));
@@ -615,7 +615,7 @@ mod tests {
         let runner = ScriptedRunner::new(vec![Ok(ProcessOutput::fail("connection refused"))]);
         let p = provider(runner);
         assert!(matches!(
-            p.release("navra-agents", "alice").await.unwrap_err(),
+            p.release("noren-agents", "alice").await.unwrap_err(),
             LeaseError::Backend(_)
         ));
     }
@@ -626,7 +626,7 @@ mod tests {
             "Error from server (NotFound): sandboxclaims.extensions.agents.x-k8s.io \"x\" not found",
         ))]);
         let p = provider(runner);
-        assert_eq!(p.get("navra-agents").await.unwrap(), None);
+        assert_eq!(p.get("noren-agents").await.unwrap(), None);
     }
 
     #[tokio::test]
@@ -637,7 +637,7 @@ mod tests {
         ))]);
         let p = provider(runner);
         assert!(matches!(
-            p.get("navra-agents").await.unwrap_err(),
+            p.get("noren-agents").await.unwrap_err(),
             LeaseError::Backend(_)
         ));
     }
@@ -654,8 +654,8 @@ mod tests {
                 {
                     "apiVersion": "extensions.agents.x-k8s.io/v1beta1",
                     "kind": "SandboxClaim",
-                    "metadata": { "name": "navra-own-claim" },
-                    "spec": { "warmPoolRef": { "name": "navra-agents" } }
+                    "metadata": { "name": "noren-own-claim" },
+                    "spec": { "warmPoolRef": { "name": "noren-agents" } }
                 }
             ]
         });

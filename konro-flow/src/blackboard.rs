@@ -6,8 +6,8 @@
 //! drops).
 
 use crate::error::FlowError;
-use navra_auth::ifc::TaintTracker;
-use navra_protocol::label::DataLabel;
+use noren_auth::ifc::TaintTracker;
+use noren_protocol::label::DataLabel;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};

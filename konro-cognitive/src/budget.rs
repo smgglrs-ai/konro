@@ -9,7 +9,7 @@
 //! for English text). This is deliberately simple — exact tokenization
 //! would require a model-specific tokenizer dependency.
 
-use navra_protocol::truncate_str;
+use noren_protocol::truncate_str;
 use vstd::prelude::*;
 
 /// Approximate tokens from character count.

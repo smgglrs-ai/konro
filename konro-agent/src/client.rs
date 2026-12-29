@@ -1,9 +1,9 @@
 //! MCP client with authentication and IFC taint tracking.
 
 use crate::error::AgentError;
-use navra_auth::ifc::{TaintTracker, is_external_read_tool};
-use navra_protocol::label::DataLabel;
-use navra_protocol::{
+use noren_auth::ifc::{TaintTracker, is_external_read_tool};
+use noren_protocol::label::DataLabel;
+use noren_protocol::{
     CallToolParams, CallToolResult, GetPromptParams, GetPromptResult, PromptDefinition,
     ReadResourceParams, ReadResourceResult, ResourceDefinition, ToolDefinition,
 };
@@ -143,8 +143,8 @@ impl McpClient {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use navra_protocol::compat::CallToolResultExt;
-    use navra_protocol::label::Integrity;
+    use noren_protocol::compat::CallToolResultExt;
+    use noren_protocol::label::Integrity;
     use rmcp::model::*;
     use rmcp::service::ServiceExt;
     use std::sync::Arc;

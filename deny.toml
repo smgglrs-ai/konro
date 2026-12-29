@@ -3,14 +3,14 @@
 # Adapted from noren's deny.toml at the graduation (konro #1 step 3,
 # 2026-12-25). Differences from noren's policy file:
 # - [sources] allows the noren git repository (the graduation's
-#   cross-repo dependency feet: navra-auth, navra-protocol, navra-model,
-#   navra-safety-hooks, navra-responses — see root Cargo.toml).
+#   cross-repo dependency feet: noren-auth, noren-protocol, noren-model,
+#   noren-safety-hooks, noren-responses — see root Cargo.toml).
 # - [licenses] allowlist is carried unchanged; the moved crates draw
 #   from a subset of noren's tree, so the allowlist is a superset until
 #   the first `cargo deny list` pass trims it (flip-day step).
 # - [advisories] ignore list carries only the entries that apply to the
 #   moved crates' tree (serde_yaml/unsafe-libyaml, rustls-pemfile, the
-#   zbus family via navra-auth's default features, chrono). The
+#   zbus family via noren-auth's default features, chrono). The
 #   tui/model-stack entries (instant, paste, chrono-tz) stay in noren.
 
 [licenses]
@@ -19,7 +19,7 @@ version = 2
 # list` on 2026-12-27 after the supply-chain round; the tree is a
 # subset of noren's, so the allowlist is a superset until konro's own
 # first `--all-features list` pass trims it). --all-features matters:
-# the cargo-deny action passes it by default and navra-auth's cedar
+# the cargo-deny action passes it by default and noren-auth's cedar
 # feature pulls the psm -> ar_archive_writer chain into the graph.
 allow = [
     "MIT",
@@ -77,7 +77,7 @@ yanked = "deny"
 
 ignore = [
     # `paste` is no longer maintained. Reached in konro's --all-features
-    # tree via the cedar-policy chain (navra-auth's cedar feature).
+    # tree via the cedar-policy chain (noren-auth's cedar feature).
     # Macro-only crate, no runtime code. Same rationale as noren's
     # deny.toml.
     "RUSTSEC-2024-0436",
@@ -88,7 +88,7 @@ ignore = [
     "RUSTSEC-2024-0449",
 
     # The zbus/zvariant family is unmaintained following upstream's
-    # archive. Required by keyring/secret-service via navra-auth's
+    # archive. Required by keyring/secret-service via noren-auth's
     # desktop feature (Linux credential storage).
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
@@ -99,7 +99,7 @@ ignore = [
     "RUSTSEC-2026-0543",
 
     # `chrono-tz` is unmaintained (same chronotope announcement).
-    # Required by dsntk-feel-temporal in navra-model's tree under
+    # Required by dsntk-feel-temporal in noren-model's tree under
     # --all-features. Same rationale as noren's deny.toml.
     "RUSTSEC-2026-0555",
 ]

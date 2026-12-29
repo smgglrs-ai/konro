@@ -20,24 +20,24 @@ publish = false
 [workspace.dependencies]
 # --- the noren edge -------------------------------------------------------
 # The graduation's cross-repo dependency feet (noren #3 / konro #1 step 3):
-# navra-auth (the security core) and navra-protocol are the sanctioned
-# direction; navra-model + navra-safety-hooks are the mechanical reality
+# noren-auth (the security core) and noren-protocol are the sanctioned
+# direction; noren-model + noren-safety-hooks are the mechanical reality
 # of what konro-agent/konro-flow consume (see
 # docs/graduation/step3-design.md §1.2 for the analysis and the surgery
-# alternative that was rejected). navra-responses is a dev/test-only edge.
+# alternative that was rejected). noren-responses is a dev/test-only edge.
 # Pinned to noren's main branch; Cargo.lock freezes the resolved rev.
 # default-features = false at the workspace level: members that want a
-# dep's defaults (konro-flow takes navra-auth's "desktop") add the
+# dep's defaults (konro-flow takes noren-auth's "desktop") add the
 # features explicitly — the inheritance rule forbids the other direction.
-navra-auth = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
-navra-protocol = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
-navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
-navra-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
-navra-responses = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
+noren-auth = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+noren-protocol = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+noren-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+noren-safety-hooks = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+noren-responses = { git = "https://github.com/smgglrs-ai/noren", branch = "main" }
 # --- externals (pins carried from noren @ 6ba64ea1, 2026-12-25) -----------
 # LOCK SEEDING: Cargo.lock in this repo is seeded from noren's
 # resolution — do NOT delete it to "re-resolve clean". A blank lock
-# drifts pre-release reqs (ort rc.13 -> rc.15 broke navra-model's
+# drifts pre-release reqs (ort rc.13 -> rc.15 broke noren-model's
 # pinned API; the dry-run recorded it). See
 # docs/graduation/step3-flip-plan.md, "Standing mechanic: LOCK SEEDING".
 async-trait = "0.1"

@@ -11,13 +11,13 @@ use crate::mesh_tools::{
 };
 use konro_agent::signal::{AgentSignal, SignalHandle};
 use konro_agent::{Agent, extract_text};
-use navra_auth::ifc::TaintTracker;
-use navra_model::{
+use noren_auth::ifc::TaintTracker;
+use noren_model::{
     CreateResponseRequest, FunctionCallItem, FunctionCallOutputContent, FunctionCallOutputItem,
     InputItem, ItemStatus, Locality, ModelResponse, OpenAiBackend, OutputItem, ResponseTool,
     ResponseToolChoice,
 };
-use navra_protocol::label::DataLabel;
+use noren_protocol::label::DataLabel;
 use std::collections::HashMap;
 
 /// A node in the flow graph, wrapping an agent.
@@ -552,7 +552,7 @@ async fn run_node_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use navra_model::{
+    use noren_model::{
         CreateResponseRequest, FunctionCallItem, ItemStatus, MessageItem, ModelBackend, ModelError,
         ModelResponse, OutputItem, ResponseStatus,
     };
@@ -633,7 +633,7 @@ mod tests {
     }
 
     fn make_response(output: Vec<OutputItem>) -> ModelResponse {
-        use navra_responses::response::Usage;
+        use noren_responses::response::Usage;
         ModelResponse {
             id: "resp_test".into(),
             object: "response".into(),

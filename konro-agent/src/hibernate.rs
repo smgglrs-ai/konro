@@ -8,8 +8,8 @@
 //! - A saved cache is consumed on load (no double-restore)
 //! - Cache validity is tied to model identity + quantization
 
-use navra_model::InputItem;
-use navra_protocol::label::DataLabel;
+use noren_model::InputItem;
+use noren_protocol::label::DataLabel;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -634,7 +634,7 @@ mod tests {
 
     #[test]
     fn kv_checkpoint_drop_cleans_file() {
-        let dir = std::env::temp_dir().join("navra-test-kv-drop");
+        let dir = std::env::temp_dir().join("noren-test-kv-drop");
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("test-cache.bin");
         std::fs::write(&path, b"fake kv cache data").unwrap();

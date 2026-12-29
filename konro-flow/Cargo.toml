@@ -13,10 +13,10 @@ publish = false
 konro-agent = { path = "../konro-agent", default-features = false }
 rmcp = { workspace = true }
 konro-cognitive = { path = "../konro-cognitive" }
-navra-protocol = { workspace = true }
-navra-model = { workspace = true, default-features = false }
-navra-auth = { workspace = true, features = ["desktop"] }
-navra-safety-hooks = { workspace = true, default-features = false }
+noren-protocol = { workspace = true }
+noren-model = { workspace = true, default-features = false }
+noren-auth = { workspace = true, features = ["desktop"] }
+noren-safety-hooks = { workspace = true, default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -34,10 +34,10 @@ verify = true
 
 [features]
 default = ["onnx"]
-onnx = ["navra-model/onnx", "navra-safety-hooks/onnx", "konro-agent/onnx"]
+onnx = ["noren-model/onnx", "noren-safety-hooks/onnx", "konro-agent/onnx"]
 
 [dev-dependencies]
-navra-responses = { workspace = true }
+noren-responses = { workspace = true }
 async-trait = { workspace = true }
 tokio = { workspace = true, features = ["test-util", "macros"] }
 tempfile = "3"

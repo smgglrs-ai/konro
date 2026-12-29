@@ -139,7 +139,7 @@ impl BackEdgeTracker {
 mod tests {
     use super::*;
     use crate::task::TaskResult;
-    use navra_protocol::label::DataLabel;
+    use noren_protocol::label::DataLabel;
 
     fn make_result(
         output: &str,
@@ -331,7 +331,7 @@ mod kani_proofs {
             status: crate::task::TaskStatus::Complete,
             validation_score: None,
             validation_notes: vec![],
-            taint: navra_protocol::label::DataLabel::TRUSTED_PUBLIC,
+            taint: noren_protocol::label::DataLabel::TRUSTED_PUBLIC,
             prompt_tokens: 0,
             completion_tokens: 0,
         };
@@ -358,7 +358,7 @@ mod kani_proofs {
             status: crate::task::TaskStatus::Complete,
             validation_score: None,
             validation_notes: vec![],
-            taint: navra_protocol::label::DataLabel::TRUSTED_PUBLIC,
+            taint: noren_protocol::label::DataLabel::TRUSTED_PUBLIC,
             prompt_tokens: 0,
             completion_tokens: 0,
         };

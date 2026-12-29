@@ -1,7 +1,7 @@
 //! Audit sink trait for recording tool and model calls.
 //!
-//! konro-agent cannot depend on navra-memory (which depends on
-//! navra-core/server). Instead, this trait defines the audit interface
+//! konro-agent cannot depend on noren-memory (which depends on
+//! noren-core/server). Instead, this trait defines the audit interface
 //! and the server provides an implementation backed by AuditLog.
 
 use std::sync::Arc;

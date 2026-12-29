@@ -1,8 +1,8 @@
 //! Personas as capability sets: the konro runbook's six agent envelopes
-//! encoded as navra-auth primitives.
+//! encoded as noren-auth primitives.
 //!
 //! The spec is `konro/runbook/personas.md` (tools + standing law per
-//! persona, extracted 2026-12-24); the translation target is navra's
+//! persona, extracted 2026-12-24); the translation target is noren's
 //! taxonomy — module-namespaced operation strings (`"read"`,
 //! `"git.commit"`), module-prefixed tool names/globs (`file_read`,
 //! `git_*`) — per noren's CLAUDE.md conventions. The sets are
@@ -12,15 +12,15 @@
 //! # Ring ladder
 //!
 //! root/master 0 → orchestrator 1 → engineer/writer 2 →
-//! auditor/researcher/designer 3. navra-auth enforces rings only widen
+//! auditor/researcher/designer 3. noren-auth enforces rings only widen
 //! on delegation, so the ladder is the escalation bound.
 //!
 //! # The shell command policy
 //!
 //! The personas' deny rules are command-level ("denied by permission,
-//! not by request": `git reset*` etc.), while navra-auth's
+//! not by request": `git reset*` etc.), while noren-auth's
 //! [`ToolPermissions`] matches tool *names*. [`ShellPolicy`] reuses
-//! navra-auth's own `ToolRule`/`ToolPolicy` types (deny-wins) but
+//! noren-auth's own `ToolRule`/`ToolPolicy` types (deny-wins) but
 //! matches them against the command string — the harness's shell seam
 //! evaluates it before exec. The check logic and tests land here;
 //! wiring it into the gateway's shell tool path is dogfood-wave scope
@@ -28,12 +28,12 @@
 
 use std::time::Duration;
 
-use navra_auth::auth::capability::{
+use noren_auth::auth::capability::{
     CapabilityError, CapabilityPayload, CapabilitySet, build_delegated_payload, build_payload,
     validate_delegation,
 };
-use navra_auth::identity::CapSigner;
-use navra_auth::permissions::{ToolPermissions, ToolPolicy, ToolRule};
+use noren_auth::identity::CapSigner;
+use noren_auth::permissions::{ToolPermissions, ToolPolicy, ToolRule};
 
 /// The destructive-git deny set — personas.md ENGINEER ("NO destructive
 /// git (reset/restore/checkout-clean/force) — denied by permission, not
@@ -69,7 +69,7 @@ pub const DESTRUCTIVE_GIT_DENY: &[&str] = &[
     "git push *+*",
 ];
 
-/// A command-string policy for the shell tool: navra-auth's
+/// A command-string policy for the shell tool: noren-auth's
 /// deny-wins rule engine applied to what the shell would execute.
 #[derive(Debug, Clone)]
 pub struct ShellPolicy {
@@ -200,14 +200,14 @@ impl ShellPolicy {
 pub struct PersonaSpec {
     /// Persona name ("orchestrator", "engineer", ...).
     pub name: &'static str,
-    /// navra ring level (0 = most privileged; root is 0).
+    /// noren ring level (0 = most privileged; root is 0).
     pub ring: u8,
     /// Default dispatch TTL. The ≤12h ceiling is the runbook's law;
     /// task-persona defaults are konro choices (marked per persona),
     /// and mandates may shorten.
     pub default_ttl: Duration,
     /// The capability set granted at mint. Paths stay empty: they are
-    /// inherited from the root token at delegation (navra-auth's
+    /// inherited from the root token at delegation (noren-auth's
     /// `build_delegated_payload` semantics), so delegation stays a
     /// subset.
     pub capability: CapabilitySet,
@@ -326,9 +326,9 @@ fn engineer_spec() -> PersonaSpec {
                 "gh.issue.read",
             ],
             // `exec_run` joins the globs at gateway wiring (konro #1
-            // step 2): navra's shell tool IS `exec_run` (the OpenShell
-            // sandbox seam, navra-server/src/exec_tools.rs) — the
-            // opencode-world `shell_*` glob matched no navra tool, so
+            // step 2): noren's shell tool IS `exec_run` (the OpenShell
+            // sandbox seam, noren-server/src/exec_tools.rs) — the
+            // opencode-world `shell_*` glob matched no noren tool, so
             // the shell.exec op was granted without a callable path.
             // The op was always in the set; this closes the
             // glob-to-tool gap found while wiring the shell seam.
@@ -393,7 +393,7 @@ fn researcher_spec() -> PersonaSpec {
                 "web.fetch",
                 "sqlite.query",
             ],
-            // `exec_run`: see the engineer spec — navra's shell tool.
+            // `exec_run`: see the engineer spec — noren's shell tool.
             &[
                 "file_read",
                 "file_search",
@@ -429,7 +429,7 @@ fn writer_spec() -> PersonaSpec {
                 "gh.issue.comment",
                 "gh.issue.read",
             ],
-            // `exec_run`: see the engineer spec — navra's shell tool.
+            // `exec_run`: see the engineer spec — noren's shell tool.
             &["file_*", "git_*", "gh_*", "exec_run"],
         ),
         tool_rules: Vec::new(),
@@ -511,7 +511,7 @@ pub fn persona_for_capabilities(
 /// Standalone (`root` = `None`): the signer issues a fresh token with
 /// the persona's capability set at the persona's ring.
 ///
-/// Delegated (`root` = parent token): navra-auth's
+/// Delegated (`root` = parent token): noren-auth's
 /// `build_delegated_payload` intersects with the parent — operations
 /// and tools must be covered by the parent's grants, the ring may only
 /// widen, the expiry is capped at the parent's, paths are inherited,
@@ -545,7 +545,7 @@ pub fn mint_persona_token(
 }
 
 /// Validate that a minted persona token is a legal attenuation of its
-/// root (thin wrapper over navra-auth's `validate_delegation`, here so
+/// root (thin wrapper over noren-auth's `validate_delegation`, here so
 /// dispatch sites check it without importing the capability module).
 pub fn validate_persona_delegation(
     root: &CapabilityPayload,
@@ -559,7 +559,7 @@ pub fn validate_persona_delegation(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use navra_auth::identity::Ed25519Signer;
+    use noren_auth::identity::Ed25519Signer;
 
     /// A root token sufficient for every persona (ring 0, all ops,
     /// all tools) — the harness's master identity.
@@ -663,7 +663,7 @@ mod tests {
 
     #[test]
     fn shell_holders_grant_the_exec_run_tool() {
-        // navra's shell tool IS exec_run (the OpenShell seam); the
+        // noren's shell tool IS exec_run (the OpenShell seam); the
         // shell.exec op without a matching tool glob was a grant with
         // no callable path (found at gateway wiring, konro #1 step 2).
         for name in ["engineer", "researcher", "writer"] {
@@ -1009,7 +1009,7 @@ mod tests {
 
     #[test]
     fn persona_tokens_roundtrip_through_the_wire_format() {
-        use navra_auth::auth::capability::{decode_token, encode_token};
+        use noren_auth::auth::capability::{decode_token, encode_token};
         let signer = Ed25519Signer::generate();
         let spec = persona("engineer").unwrap();
         let payload = mint_persona_token(

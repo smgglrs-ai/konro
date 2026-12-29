@@ -1,7 +1,7 @@
 //! Conversion between MCP protocol types and Open Responses types.
 
-use navra_model::ResponseTool;
-use navra_protocol::ToolDefinition;
+use noren_model::ResponseTool;
+use noren_protocol::ToolDefinition;
 
 /// Convert an MCP `ToolDefinition` to an Open Responses `FunctionTool`.
 pub fn tool_def_to_response(tool: &ToolDefinition) -> ResponseTool {

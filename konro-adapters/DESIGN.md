@@ -6,10 +6,10 @@ before implementation, per the mandate.
 
 ## 0. Reading verification — where the code confirms and corrects the issue
 
-The issue says "navra has the MECHANISMS, the org has the SPEC." Reading the
+The issue says "noren has the MECHANISMS, the org has the SPEC." Reading the
 178k LOC confirms the mechanisms, with three corrections the design absorbs:
 
-1. **SandboxClaim lives in `navra-server/src/agent_spawn.rs`, not navra-agent.**
+1. **SandboxClaim lives in `noren-server/src/agent_spawn.rs`, not noren-agent.**
    It is a k8s warm-pool adoption primitive (`extensions.agents.x-k8s.io/v1beta1`,
    `kind: SandboxClaim`, `spec.warmPoolRef`) applied via `kubectl apply -f -`
    (`agent_spawn.rs:1088-1102`), with release = `kubectl delete` ignoring
@@ -19,23 +19,23 @@ The issue says "navra has the MECHANISMS, the org has the SPEC." Reading the
    lease interface must treat TTL as **provider-carried metadata**: explicit
    `expires` fields in the file-lock backend; annotation-carried lease
    metadata in the SandboxClaim backend.
-2. **The "SQLite bus" is `navra-memory`'s `AuditLog` — which is on the CUT
+2. **The "SQLite bus" is `noren-memory`'s `AuditLog` — which is on the CUT
    list** (noren #3 manifest: cut ~34k incl. memory, rag, cognitive,
    model-runtime…). The board-as-bus therefore must NOT be layered on
-   AuditLog. The gh-issues backend is self-contained; navra's internal
+   AuditLog. The gh-issues backend is self-contained; noren's internal
    audit sink stays what it is. The adapters depend only on the keep list.
-3. **navra-agent already has persona machinery** (`resolve.rs`) — but it
-   resolves MCP prompts via `navra-cognitive` (also CUT list). The
+3. **noren-agent already has persona machinery** (`resolve.rs`) — but it
+   resolves MCP prompts via `noren-cognitive` (also CUT list). The
    personas-as-capability-sets adapter encodes `runbook/personas.md`
-   directly against `navra-auth`'s `CapabilitySet` and does not touch
-   navra-agent's persona path.
+   directly against `noren-auth`'s `CapabilitySet` and does not touch
+   noren-agent's persona path.
 
-Confirmed as the issue describes: navra-auth capability tokens
-(`navra-auth/src/auth/capability.rs` — `CapabilitySet { paths, operations,
+Confirmed as the issue describes: noren-auth capability tokens
+(`noren-auth/src/auth/capability.rs` — `CapabilitySet { paths, operations,
 tools, credentials }`, ring levels, TTL, delegation attenuation,
 deny-wins `ToolPermissions` in `permissions/tool_rules.rs`), the tool loop as
-the seam (`navra-agent/src/tool_loop/mod.rs::run_tool_loop`), hibernation
-(`navra-agent/src/hibernate.rs`), and the operation/tool naming conventions
+the seam (`noren-agent/src/tool_loop/mod.rs::run_tool_loop`), hibernation
+(`noren-agent/src/hibernate.rs`), and the operation/tool naming conventions
 (module-namespaced operation strings like `"read"`, `"git.commit"`;
 module-prefixed tool names like `file_read`, `team_bb_publish` — CLAUDE.md
 "Conventions").
@@ -46,15 +46,15 @@ module-prefixed tool names like `file_read`, `team_bb_publish` — CLAUDE.md
 
 - **Why inside noren**: the README's step 1 — "Built inside noren's workspace
   where the 178k LOC of context lives."
-- **Why the `konro-` prefix in a `navra-*` workspace**: step 3 moves "agent +
+- **Why the `konro-` prefix in a `noren-*` workspace**: step 3 moves "agent +
   flow + adapters" to the konro repo. A konro-prefixed crate moves unchanged
   (no rename churn); the name is the graduation boundary, made explicit.
 - **Dependency posture (the FREEZE/CUT robustness argument, see §6)**:
-  `navra-auth` (keep list, and the permanent security core konro will depend
-  on after graduation), `navra-protocol` (keep list), and external crates
+  `noren-auth` (keep list, and the permanent security core konro will depend
+  on after graduation), `noren-protocol` (keep list), and external crates
   already in the workspace (`serde`, `serde_json`, `thiserror`, `tokio`,
-  `async-trait`, `glob`; dev: `tempfile`). **No dependency on navra-flow,
-  navra-agent, navra-memory, navra-cognitive, or navra-server.** navra-auth
+  `async-trait`, `glob`; dev: `tempfile`). **No dependency on noren-flow,
+  noren-agent, noren-memory, noren-cognitive, or noren-server.** noren-auth
   is consumed with `default-features = false` (the desktop keyring/zbus
   features are irrelevant to the adapters; drop them unless the build says
   otherwise).
@@ -166,7 +166,7 @@ manifest builders as pure functions):
 ### Relation to delegated Ed25519 TTL tokens
 
 The issue's lease protocol = claim + token. This adapter mechanizes the
-**claim**; the **token** is navra-auth's delegated capability token (Adapter
+**claim**; the **token** is noren-auth's delegated capability token (Adapter
 C mints them per persona). The composition is the dogfood pattern from
 `agent_spawn`: a claim grants the resource; the token bounds what the
 claimant may do; both carry TTLs and both roll forward on refresh.
@@ -217,8 +217,8 @@ captured real payloads. Live-path tests exist but are `#[ignore]`-gated
 battery would make CI depend on network + credentials (vacuous-pass risk in
 reverse: an unrun gate).
 
-Relation to navra's existing buses: `agent_task_api` (task delivery),
-flow `Blackboard` (IFC-labeled KV), `AuditLog` (SQLite) remain navra's
+Relation to noren's existing buses: `agent_task_api` (task delivery),
+flow `Blackboard` (IFC-labeled KV), `AuditLog` (SQLite) remain noren's
 internal machinery. The gh board is the *durable, cross-session* bus —
 issues with numbers, the record children write to directly. A bridge (board
 comment → AuditLog sink) is step-2 dogfood scope, not this adapter.
@@ -226,18 +226,18 @@ comment → AuditLog sink) is step-2 dogfood scope, not this adapter.
 ## 4. Adapter C — personas as capability sets
 
 `runbook/personas.md` is the spec; each persona becomes a `PersonaSpec`
-that produces navra-auth primitives. **The sets are extracted from
-personas.md (tool lists + standing law), translated into navra's operation/
+that produces noren-auth primitives. **The sets are extracted from
+personas.md (tool lists + standing law), translated into noren's operation/
 tool taxonomy (CLAUDE.md conventions). No invented grants.**
 
 ```rust
 pub struct PersonaSpec {
     pub name: &'static str,             // "engineer", ...
-    pub ring: u8,                       // navra ring ladder (see table)
+    pub ring: u8,                       // noren ring ladder (see table)
     pub default_ttl: Duration,
-    pub capability: navra_auth::auth::capability::CapabilitySet,
-    pub tool_rules: Vec<navra_auth::permissions::ToolRule>,  // deny-wins
-    pub shell_rules: Vec<navra_auth::permissions::ToolRule>, // command-string policy
+    pub capability: noren_auth::auth::capability::CapabilitySet,
+    pub tool_rules: Vec<noren_auth::permissions::ToolRule>,  // deny-wins
+    pub shell_rules: Vec<noren_auth::permissions::ToolRule>, // command-string policy
 }
 
 pub fn persona(name: &str) -> Option<PersonaSpec>;
@@ -245,11 +245,11 @@ pub fn mint_persona_token(spec: &PersonaSpec, signer: &dyn CapSigner,
                           subject_did: &str, ttl: Duration) -> Result<CapabilityPayload, CapabilityError>;
 ```
 
-`shell_rules` is the one new policy shape: `ToolRule`s (navra-auth's own
+`shell_rules` is the one new policy shape: `ToolRule`s (noren-auth's own
 type — `ToolPolicy::Allow/Deny/Approve`, deny-wins) matched against the
 **shell command string** rather than the tool name. The personas' deny rules
 ("denied by permission, not by request") are command-level —
-`git reset*` etc. — and navra-auth's `ToolPermissions` only matches tool
+`git reset*` etc. — and noren-auth's `ToolPermissions` only matches tool
 names, so the harness's shell seam evaluates `shell_rules` before exec.
 The check logic lives here and is tested now; wiring it into the gateway's
 shell tool path is step-2 scope (recorded, not silently skipped).
@@ -268,7 +268,7 @@ shell tool path is step-2 scope (recorded, not silently skipped).
 Notes on the translations (each also a code comment):
 - **AUDITOR gets no `shell.exec`**: personas.md says "read, grep, gh-api
   read, ISSUE-COMMENTING ONLY". The opencode-config shell grant is an
-  OpenCode-tool-shape artifact (read/grep ARE shell tools there); navra has
+  OpenCode-tool-shape artifact (read/grep ARE shell tools there); noren has
   native `file_grep`/`file_tree`, so the stricter text wins. "Cannot write
   code, cannot push — safety by permissions" = the capability set simply
   lacks write/git ops, and default tool policy is Deny for anything not
@@ -291,7 +291,7 @@ Notes on the translations (each also a code comment):
   label simply is never granted, so delegation can't mint it.
 - **Ring ladder**: root/master = 0; orchestrator 1 (dispatch authority);
   engineer/writer 2 (mutation); auditor/researcher/designer 3 (bounded
-  read/analysis). Rings only widen on delegation (navra-auth enforces this).
+  read/analysis). Rings only widen on delegation (noren-auth enforces this).
 - **TTL defaults**: orchestrator 12h (the runbook's lease ceiling); task
   personas 4h (a dispatch default, NOT from personas.md — marked as a
   konro choice; mandates may shorten).
@@ -315,7 +315,7 @@ The issue's caution, made concrete:
   dispatch, enforced at the tool seam; the mandate envelope as data. All of
   it is *callable from* a judgment session.
 - **Stays judgment (layers 1–3)**: the model sessions themselves — wave
-  planning, integration, verdicts. **navra-flow's DAG executor is NOT the
+  planning, integration, verdicts. **noren-flow's DAG executor is NOT the
   orchestrator.** It remains what it is: a deterministic engine for layer-4
   scripting. The runbook's wave loop is driven by a session calling `Board`
   + `LeaseProvider` + persona mint; forcing it into flow's DAG would make
@@ -327,7 +327,7 @@ The issue's caution, made concrete:
 
 ## 6. FREEZE/CUT robustness (noren #3)
 
-The pending owner decision — FREEZE navra-flow (recommended) vs CUT
+The pending owner decision — FREEZE noren-flow (recommended) vs CUT
 flow+agent — does not touch this design:
 
 - **Dependencies**: konro-adapters depends on neither flow nor agent nor
@@ -339,7 +339,7 @@ flow+agent — does not touch this design:
   layer-4 deterministic scripts inside konro). Under CUT, the adapters
   graduate alone and konro's layer-4 needs are met by plain scripts (what
   the runbook already prescribes — "deterministic, resumable, cheap").
-  Either way konro then depends on noren for exactly one thing: navra-auth
+  Either way konro then depends on noren for exactly one thing: noren-auth
   (the security core noren keeps). The git-dependency direction is the
   intended end-state, not a compromise.
 - **The board stays GitHub issues** in both worlds — deliberately not the
@@ -413,13 +413,13 @@ fidelity improvement, not a scope change:
   `~/Code/github.com/smgglrs-ai/lab/lab`, so the oracle is pinned, like
   CI's pinned model revision; interop tests run the vendored script
   itself. Re-vendor deliberately when the lab script changes.
-- **navra-auth is consumed with `default-features = false`** (as
-  navra-agent does): the desktop keyring/zbus features are irrelevant
+- **noren-auth is consumed with `default-features = false`** (as
+  noren-agent does): the desktop keyring/zbus features are irrelevant
   to the adapters.
 - **Live board tests are read-only** (`tests/gh_live.rs`, `#[ignore]`
   gated). No test ever writes to the org board; the first real writes
   are the dogfood wave itself.
-- **Persona shell policy**: navra-auth's `ToolPermissions` matches any
+- **Persona shell policy**: noren-auth's `ToolPermissions` matches any
   string with deny-wins semantics, so `ShellPolicy` reuses
   `ToolRule`/`ToolPolicy` unchanged, matched against the command
   string. `git push --force-with-lease` is over-blocked (fail-closed
@@ -445,9 +445,9 @@ fidelity improvement, not a scope change:
   image.generate follow from the dispatch-authority requirement.
   Invariant test: every persona's ops/tools ⊆ the orchestrator's.
 - **`exec_run` joins the shell-holders' tool globs** (gateway wiring,
-  konro #1 step 2, 2026-12-25): navra's shell tool IS `exec_run` — the
-  OpenShell sandbox seam in `navra-server/src/exec_tools.rs`. The
-  opencode-world `shell_*` glob matched no navra tool, so the
+  konro #1 step 2, 2026-12-25): noren's shell tool IS `exec_run` — the
+  OpenShell sandbox seam in `noren-server/src/exec_tools.rs`. The
+  opencode-world `shell_*` glob matched no noren tool, so the
   `shell.exec` op was granted without a callable path. Engineer,
   researcher, and writer (the shell.exec holders with tool lists) now
   grant `exec_run` alongside their globs; the op set is unchanged.
@@ -466,12 +466,12 @@ fidelity improvement, not a scope change:
 - **The file-tool grants use the runtime's real vocabulary** (flip-day,
   konro #1 step 3, 2026-12-28): the AUDITOR and RESEARCHER specs
   granted `file_tree`/`file_grep` — names that predate the runtime's
-  vocabulary and matched no tool; navra-agent's action layer resolves
+  vocabulary and matched no tool; noren-agent's action layer resolves
   `file_read`/`file_search`/`file_find` (action.rs:136-148). Both
   specs now grant the resolvable names (both spellings of the search
   action are accepted; the grants are live through the agent loop
   exactly as through the gateway's glob gate). The original §4 note
-  that "navra has native file_grep/file_tree" was wrong at posting —
+  that "noren has native file_grep/file_tree" was wrong at posting —
   corrected in the table above.
 - **The org-law deny set closes the history-rewrite gaps** (flip-day,
   konro #1 step 3, D7, 2026-12-28): `git update-ref*`, `git reflog*`,

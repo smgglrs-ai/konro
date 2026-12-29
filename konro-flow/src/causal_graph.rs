@@ -44,7 +44,7 @@ pub enum CausalEdgeType {
     Used,
     /// Activity was informed by another (prov:wasInformedBy).
     WasInformedBy,
-    /// Activity was triggered by another (navra extension).
+    /// Activity was triggered by another (noren extension).
     WasTriggeredBy,
 }
 
@@ -465,7 +465,7 @@ enum Direction {
     Forward,
 }
 
-impl navra_safety_hooks::hooks::CausalSink for CausalGraphStore {
+impl noren_safety_hooks::hooks::CausalSink for CausalGraphStore {
     fn record_tool_call(
         &self,
         node_id: &str,
@@ -723,7 +723,7 @@ mod tests {
 
     #[test]
     fn causal_sink_records_tool_call_and_result() {
-        use navra_safety_hooks::hooks::CausalSink;
+        use noren_safety_hooks::hooks::CausalSink;
         let store = CausalGraphStore::open_memory().unwrap();
         store.record_tool_call("tc-1", "file_read", "agent-a", "sess-1", &[]);
         store.record_tool_result("tr-1", "tc-1");

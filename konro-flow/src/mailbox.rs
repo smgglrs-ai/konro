@@ -6,7 +6,7 @@
 //! receiver. All delivered messages are recorded in an audit log.
 
 use crate::error::FlowError;
-use navra_protocol::label::{Confidentiality, DataLabel};
+use noren_protocol::label::{Confidentiality, DataLabel};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;

@@ -4,10 +4,10 @@ use crate::client::McpClient;
 use crate::error::AgentError;
 use crate::signal::SignalHandle;
 use crate::tool_loop::{ToolLoopConfig, ToolLoopResult, run_tool_loop};
-use navra_auth::identity::CapSigner;
-use navra_model::ModelBackend;
-use navra_protocol::label::DataLabel;
-use navra_safety_hooks::safety::FilterPipeline;
+use noren_auth::identity::CapSigner;
+use noren_model::ModelBackend;
+use noren_protocol::label::DataLabel;
+use noren_safety_hooks::safety::FilterPipeline;
 use std::sync::Arc;
 
 /// An AI agent connected to an MCP server with a model backend.
@@ -297,7 +297,7 @@ impl AgentBuilder {
     }
 
     /// Set an embedding model for query-aware extractive compression.
-    pub fn embedding_model(mut self, model: Arc<dyn navra_model::ModelBackend>) -> Self {
+    pub fn embedding_model(mut self, model: Arc<dyn noren_model::ModelBackend>) -> Self {
         self.config.embedding_model = Some(model);
         self
     }
@@ -309,7 +309,7 @@ impl AgentBuilder {
     }
 
     /// Set a hook pipeline for model-call interception.
-    pub fn hook_pipeline(mut self, pipeline: Arc<navra_safety_hooks::hooks::HookPipeline>) -> Self {
+    pub fn hook_pipeline(mut self, pipeline: Arc<noren_safety_hooks::hooks::HookPipeline>) -> Self {
         self.config.hook_pipeline = Some(pipeline);
         self
     }
@@ -494,7 +494,7 @@ impl AgentBuilder {
             if let Some(ref token) = self.auth_token {
                 config = config.auth_header(token);
             }
-            // TLS-aware client (NAVRA-199): honors NAVRA_TLS_CA_FILE
+            // TLS-aware client (NAVRA-199): honors NOREN_TLS_CA_FILE
             // so agents reach gateways serving HTTPS with an
             // internal CA; plain HTTP is unaffected.
             let http = crate::tls::http_client();

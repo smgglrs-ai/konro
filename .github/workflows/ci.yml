@@ -43,7 +43,7 @@ jobs:
         run: cargo clippy -- -D warnings
 
       - name: Test
-        # No navra-server in this workspace; all konro crates test in
+        # No noren-server in this workspace; all konro crates test in
         # one pass (the same battery noren's Check ran for them).
         run: cargo test --workspace
 

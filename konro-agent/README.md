@@ -24,13 +24,13 @@ task, printing the result as JSON.
 | Variable | Required | Description |
 |---|---|---|
 | `NAVRA_ENDPOINT` | yes | Gateway MCP URL |
-| `NAVRA_TOKEN` | no | Scoped capability token |
-| `NAVRA_MODEL_ENDPOINT` | yes | Model server OpenAI-compat URL |
-| `NAVRA_MODEL_NAME` | yes | Model name (e.g. `granite3.3:8b`) |
-| `NAVRA_PERSONA` | no | Persona name (loads from cognitive core) |
-| `NAVRA_TASK` | yes | Prompt/mandate to execute |
-| `NAVRA_MAX_ITERATIONS` | no | Iteration cap (default 30) |
-| `NAVRA_COGNITIVE_CORE` | no | Path to cognitive_core directory |
+| `NOREN_TOKEN` | no | Scoped capability token |
+| `NOREN_MODEL_ENDPOINT` | yes | Model server OpenAI-compat URL |
+| `NOREN_MODEL_NAME` | yes | Model name (e.g. `granite3.3:8b`) |
+| `NOREN_PERSONA` | no | Persona name (loads from cognitive core) |
+| `NOREN_TASK` | yes | Prompt/mandate to execute |
+| `NOREN_MAX_ITERATIONS` | no | Iteration cap (default 30) |
+| `NOREN_COGNITIVE_CORE` | no | Path to cognitive_core directory |
 
 ### Container Usage
 
@@ -47,9 +47,9 @@ Run an agent in a container:
 podman run --rm \
   --network=slirp4netns:allow_host_loopback=true \
   -e NAVRA_ENDPOINT=http://10.0.2.2:9400/mcp \
-  -e NAVRA_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
-  -e NAVRA_MODEL_NAME=granite3.3:8b \
-  -e NAVRA_TASK="Summarize the project status" \
+  -e NOREN_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
+  -e NOREN_MODEL_NAME=granite3.3:8b \
+  -e NOREN_TASK="Summarize the project status" \
   konro-agent:latest
 ```
 
@@ -58,7 +58,7 @@ the host-bound model server and gateway via `10.0.2.2`.
 
 ### Architecture
 
-In containerized mode, the navra-server orchestrates:
+In containerized mode, the noren-server orchestrates:
 
 - **Model server** (1 container): `llama-server` with GPU
   passthrough. Shared by all agents.
@@ -77,7 +77,7 @@ agent_image = "konro-agent:latest"
 ```
 
 When Podman is unavailable or `containerized` is not set, agents
-run in-process within the navra-server.
+run in-process within the noren-server.
 
 ## Key types
 
@@ -85,8 +85,8 @@ run in-process within the navra-server.
 - `McpClient` -- MCP client with IFC taint tracking
 - `run_tool_loop` / `ToolLoopConfig` / `ToolLoopResult` -- ReAct
   tool-use loop
-- Re-exports from `navra-protocol`, `navra-model`, and
-  `navra-security` for SDK ergonomics
+- Re-exports from `noren-protocol`, `noren-model`, and
+  `noren-security` for SDK ergonomics
 
 ## Library Usage
 
@@ -112,7 +112,7 @@ async fn main() -> anyhow::Result<()> {
 ## Dependency layer
 
 ```
-navra-protocol + navra-model + navra-security + konro-cognitive
+noren-protocol + noren-model + noren-security + konro-cognitive
     |
 konro-agent
 ```

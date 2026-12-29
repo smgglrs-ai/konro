@@ -8,8 +8,8 @@ use konro_flow::{
     BackEdgeTracker, Blackboard, ConditionalEdge, EdgeCondition, FlowError, MailboxRegistry,
     TaskResult, TaskStatus,
 };
-use navra_auth::ifc::TaintTracker;
-use navra_protocol::label::{Confidentiality, DataLabel};
+use noren_auth::ifc::TaintTracker;
+use noren_protocol::label::{Confidentiality, DataLabel};
 
 // ── TOML deserialization of mesh config ──
 

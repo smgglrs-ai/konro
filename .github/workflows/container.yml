@@ -146,7 +146,7 @@ jobs:
       - name: Smoke test
         if: matrix.verify && matrix.image == 'konro-agent'
         # The agent's env-var contract is deliberately UNCHANGED by the
-        # move (NAVRA_* env names are the runtime interface; renaming
+        # move (NOREN_* env names are the runtime interface; renaming
         # them is a behavior change, out of scope for the graduation).
         run: |
           OUTPUT=$(docker run --rm "${VERIFY_TAG}" 2>&1 || true)

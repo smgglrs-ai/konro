@@ -18,7 +18,7 @@ use crate::block::ToolBlock;
 
 /// Synchronous content sanitizer for PII removal.
 ///
-/// Same type as `navra_memory::pipeline::ContentSanitizer` — a
+/// Same type as `noren_memory::pipeline::ContentSanitizer` — a
 /// closure that accepts content and returns sanitized content.
 pub type ContentSanitizer = std::sync::Arc<dyn Fn(&str) -> String + Send + Sync>;
 

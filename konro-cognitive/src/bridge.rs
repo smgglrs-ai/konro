@@ -82,7 +82,7 @@ pub fn export_to_markdown(persona: &PortablePersona) -> String {
     md
 }
 
-/// Export a persona as cognitive YAML for navra.
+/// Export a persona as cognitive YAML for noren.
 pub fn export_to_cognitive_yaml(persona: &PortablePersona) -> String {
     let mut yaml = String::new();
     yaml.push_str(&format!("persona_name: {}\n", persona.name));

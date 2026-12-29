@@ -2,7 +2,7 @@
 //!
 //! Parses BPMN process definitions and compiles them into konro-flow
 //! `DagConfig` for execution by `DagExecutor`. Business analysts author
-//! workflows in standard BPMN editors; navra executes them with IFC.
+//! workflows in standard BPMN editors; noren executes them with IFC.
 
 use crate::definition::{DagConfig, TaskDefinition};
 use roxmltree::Document;
@@ -470,10 +470,10 @@ pub fn generate_bpmn(dag: &DagConfig, statuses: &HashMap<String, String>) -> Str
     let mut xml = String::from(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             xmlns:navra="https://navra.dev/bpmn/extensions"
+             xmlns:noren="https://noren.dev/bpmn/extensions"
              id="generated"
-             name="navra-generated"
-             targetNamespace="https://navra.dev/bpmn/generated">
+             name="noren-generated"
+             targetNamespace="https://noren.dev/bpmn/generated">
   <process id="process" name=""#,
     );
     xml_escape_into(&mut xml, &dag.name);
@@ -497,9 +497,9 @@ pub fn generate_bpmn(dag: &DagConfig, statuses: &HashMap<String, String>) -> Str
         // Status extension
         if let Some(status) = statuses.get(&task.id) {
             xml.push_str("      <extensionElements>\n");
-            xml.push_str("        <navra:status>");
+            xml.push_str("        <noren:status>");
             xml_escape_into(&mut xml, status);
-            xml.push_str("</navra:status>\n");
+            xml.push_str("</noren:status>\n");
             xml.push_str("      </extensionElements>\n");
         }
 
@@ -577,7 +577,7 @@ mod tests {
 
     const LINEAR_BPMN: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             id="defs" name="Linear" targetNamespace="https://navra.dev">
+             id="defs" name="Linear" targetNamespace="https://noren.dev">
   <process id="p1" name="Linear Process">
     <startEvent id="start"/>
     <serviceTask id="draft" name="Draft document"/>
@@ -589,7 +589,7 @@ mod tests {
 
     const PARALLEL_BPMN: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             id="defs" name="Parallel" targetNamespace="https://navra.dev">
+             id="defs" name="Parallel" targetNamespace="https://noren.dev">
   <process id="p1" name="Parallel Process">
     <startEvent id="start"/>
     <serviceTask id="prepare" name="Prepare data"/>
@@ -612,7 +612,7 @@ mod tests {
 
     const USER_TASK_BPMN: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             id="defs" name="Review" targetNamespace="https://navra.dev">
+             id="defs" name="Review" targetNamespace="https://noren.dev">
   <process id="p1" name="Review Process">
     <startEvent id="start"/>
     <serviceTask id="draft" name="Draft report"/>
@@ -745,7 +745,7 @@ mod tests {
     fn compile_exclusive_gateway() {
         let xml = r##"<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
-             id="defs" name="Exclusive" targetNamespace="https://navra.dev">
+             id="defs" name="Exclusive" targetNamespace="https://noren.dev">
   <process id="p1" name="Exclusive Process">
     <startEvent id="start"/>
     <serviceTask id="check" name="Check status"/>
@@ -803,7 +803,7 @@ mod tests {
         assert_eq!(reparsed.nodes.len(), 6); // 4 tasks + start + end
 
         // Verify status extension is present
-        assert!(xml.contains("navra:status"));
+        assert!(xml.contains("noren:status"));
         assert!(xml.contains("done"));
         assert!(xml.contains("running"));
     }

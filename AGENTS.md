@@ -25,14 +25,14 @@ the [personas](./runbook/personas.md).
 - `docs/graduation/` — the step-3 design + flip plan (historical
   record; the flip is executed)
 - `docs/status/current.md` — the session narrative log
-- `.lean/` — the tracker (KONRO-002 = the D1-D5 navra-auth
+- `.lean/` — the tracker (KONRO-002 = the D1-D5 noren-auth
   token-soundness debt shared with noren's NAVRA-177)
 
 ## The cross-repo edge
 
 konro depends on noren (git, main-pinned, lock-frozen) for
-`navra-auth`, `navra-protocol`, `navra-model`,
-`navra-safety-hooks`; noren's gateway depends on konro (git) for
+`noren-auth`, `noren-protocol`, `noren-model`,
+`noren-safety-hooks`; noren's gateway depends on konro (git) for
 the agent runtime. The mutual-dependency mechanics (lock
 seeding, split-dependency unification via the consumer's
 `[patch]` table) are standing mechanics recorded in

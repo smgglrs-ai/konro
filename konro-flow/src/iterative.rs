@@ -8,9 +8,9 @@
 //! of another round exceeds the expected value.
 
 use konro_agent::Agent;
-use navra_auth::ifc::TaintTracker;
-use navra_model::{CreateResponseRequest, InputItem, ModelBackend, ModelResponse};
-use navra_protocol::label::DataLabel;
+use noren_auth::ifc::TaintTracker;
+use noren_model::{CreateResponseRequest, InputItem, ModelBackend, ModelResponse};
+use noren_protocol::label::DataLabel;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

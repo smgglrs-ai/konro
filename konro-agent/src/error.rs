@@ -9,7 +9,7 @@ pub enum AgentError {
 
     /// Error from the model backend (inference, connection, etc.).
     #[error("model error: {0}")]
-    Model(#[from] navra_model::ModelError),
+    Model(#[from] noren_model::ModelError),
 
     /// Information Flow Control violation (taint level exceeded).
     #[error("IFC violation: {0}")]

@@ -63,7 +63,7 @@ The graduation sequence (per the org's decision, 2026-12-24):
        gateway + security core + toolbox + UX. **LANDED** (2026-12-28,
        main @ 7a345e9 — the flip executed per the master's
        authorization; the pre-merge battery 644/0 green on fishtank).
-       Post-flip follow-ups: D1-D5, the navra-auth token-soundness
+       Post-flip follow-ups: D1-D5, the noren-auth token-soundness
        surface (noren NAVRA-177), and Phase 2 — the feature-gate
        shrink (noren #3), per docs/graduation/step3-flip-plan.md.
 
@@ -76,8 +76,8 @@ The graduation sequence (per the org's decision, 2026-12-24):
 | `konro-cognitive` | the persona/directive loader + prompt weaver (from navra-cognitive — forced by agent+flow's non-optional dependency) |
 | `konro-adapters` | the lease providers, the gh-issues board, personas-as-capability-sets (built here in spirit, born in noren) |
 
-Dependency direction: konro depends on noren (git) for `navra-auth`,
-`navra-protocol`, `navra-model`, `navra-safety-hooks` — the security
+Dependency direction: konro depends on noren (git) for `noren-auth`,
+`noren-protocol`, `noren-model`, `noren-safety-hooks` — the security
 core + model layer; noren's gateway depends on konro (git) for the
 agent runtime. The full analysis and the design's corrected feet:
 `docs/graduation/step3-design.md` §1.2.

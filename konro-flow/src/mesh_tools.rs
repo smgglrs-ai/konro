@@ -5,7 +5,7 @@
 //! shared blackboard entries.
 
 use crate::error::FlowError;
-use navra_model::ResponseTool;
+use noren_model::ResponseTool;
 
 /// Virtual tool name for posting a message to another agent's mailbox.
 pub const MESH_POST: &str = "mesh_post";

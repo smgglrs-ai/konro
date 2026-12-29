@@ -11,7 +11,7 @@ use crate::budget::{self, ContextBudget};
 use crate::error::CognitiveError;
 use crate::forge::ForgeService;
 use crate::types::{InjectPosition, Persona, ResolvedPrompt};
-use navra_protocol::truncate_str;
+use noren_protocol::truncate_str;
 
 /// Structured output from the Weaver for prompt caching support.
 ///

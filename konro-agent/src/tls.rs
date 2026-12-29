@@ -5,7 +5,7 @@
 //! fetch, result publish, model traffic) and the rmcp MCP transport
 //! honor:
 //!
-//! - `NAVRA_TLS_CA_FILE` — CA bundle (PEM) trusted in addition to
+//! - `NOREN_TLS_CA_FILE` — CA bundle (PEM) trusted in addition to
 //!   the system roots.
 //!
 //! Agents do not present client certificates: they authenticate
@@ -15,7 +15,7 @@
 /// Build a reqwest client with the cluster TLS environment applied.
 pub fn http_client_with_timeout(timeout: std::time::Duration) -> reqwest::Client {
     let mut builder = reqwest::Client::builder().timeout(timeout);
-    if let Ok(ca_path) = std::env::var("NAVRA_TLS_CA_FILE")
+    if let Ok(ca_path) = std::env::var("NOREN_TLS_CA_FILE")
         && !ca_path.is_empty()
     {
         match std::fs::read(&ca_path)
@@ -24,7 +24,7 @@ pub fn http_client_with_timeout(timeout: std::time::Duration) -> reqwest::Client
         {
             Ok(cert) => builder = builder.add_root_certificate(cert),
             Err(e) => {
-                tracing::warn!(path = ca_path, error = %e, "NAVRA_TLS_CA_FILE unreadable — using system roots only");
+                tracing::warn!(path = ca_path, error = %e, "NOREN_TLS_CA_FILE unreadable — using system roots only");
             }
         }
     }

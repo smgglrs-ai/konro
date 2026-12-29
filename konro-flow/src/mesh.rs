@@ -10,9 +10,9 @@
 
 use crate::error::FlowError;
 use crate::mailbox::MailboxMessage;
-use navra_protocol::a2a::{AgentCard, Message, MessageKind, MessageRole, Part};
-use navra_protocol::a2a_client::A2aClient;
-use navra_protocol::label::{Confidentiality, DataLabel};
+use noren_protocol::a2a::{AgentCard, Message, MessageKind, MessageRole, Part};
+use noren_protocol::a2a_client::A2aClient;
+use noren_protocol::label::{Confidentiality, DataLabel};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::Instant;
@@ -289,7 +289,7 @@ fn uuid_v4_simple() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use navra_protocol::a2a::{A2A_PROTOCOL_VERSION, AgentCapabilities, AgentCard, AgentSkill};
+    use noren_protocol::a2a::{A2A_PROTOCOL_VERSION, AgentCapabilities, AgentCard, AgentSkill};
 
     // --- AgentCardDirectory tests ---
 
@@ -630,7 +630,7 @@ spec fn mesh_can_write_to(label: DataLabel, target: Confidentiality) -> bool {
 
 proof fn default_clearance_is_maximally_restrictive()
     ensures !mesh_can_write_to(
-        DataLabel { integrity: navra_protocol::label::Integrity::Trusted, confidentiality: Confidentiality::Sensitive },
+        DataLabel { integrity: noren_protocol::label::Integrity::Trusted, confidentiality: Confidentiality::Sensitive },
         Confidentiality::Public,
     ),
 {}
@@ -644,7 +644,7 @@ proof fn ifc_check_consistent_with_can_write_to(label: DataLabel, clearance: Con
 #[cfg(kani)]
 mod kani_proofs {
     use super::*;
-    use navra_protocol::label::{Confidentiality, DataLabel, Integrity};
+    use noren_protocol::label::{Confidentiality, DataLabel, Integrity};
 
     fn arbitrary_confidentiality() -> Confidentiality {
         match kani::any::<u8>() % 4 {

@@ -1,6 +1,6 @@
 # konro-flow
 
-Multi-agent orchestration engine for navra. Provides three execution
+Multi-agent orchestration engine for noren. Provides three execution
 modes -- DAG, Handoff, and Iterative -- plus mesh communication
 (mailbox and blackboard), mandate validation, anti-propagation hop
 limits, and provenance tracking on inter-agent messages.

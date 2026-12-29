@@ -10,11 +10,11 @@
 //!   ([`lease::LabFileLock`], byte-compatible with the `lab` script) and
 //!   noren's Kubernetes SandboxClaim
 //!   ([`lease::SandboxClaimProvider`], mirroring
-//!   `navra-server/src/agent_spawn.rs`).
+//!   `noren-server/src/agent_spawn.rs`).
 //! - [`board`] — the [`Board`](board::Board) trait with the gh-issues
 //!   backend ([`board::GhBoard`]): GitHub issues as the durable
 //!   inter-agent bus, plus dependency-edge parsing for wave planning.
-//! - [`personas`] — the konro runbook personas encoded as navra-auth
+//! - [`personas`] — the konro runbook personas encoded as noren-auth
 //!   capability sets ([`personas::persona`],
 //!   [`personas::mint_persona_token`]): tools, operations, ring levels,
 //!   TTLs, deny-wins tool rules, and shell command policy.
@@ -23,18 +23,18 @@
 //!
 //! Layers 1-3 of the runbook (master, orchestrators, personas) are
 //! JUDGMENT sessions — model sessions calling these adapters as tools.
-//! navra-flow's deterministic DAG engine is NOT the orchestrator; it is a
-//! layer-4 scripting engine. The tool loop (`navra-agent`'s
+//! noren-flow's deterministic DAG engine is NOT the orchestrator; it is a
+//! layer-4 scripting engine. The tool loop (`noren-agent`'s
 //! `run_tool_loop`) is the seam: these adapters are the tools, capability
 //! tokens are the gate. Gateway-side tool wiring is dogfood-wave scope
 //! (konro graduation step 2).
 //!
 //! # Dependency posture (FREEZE/CUT robustness)
 //!
-//! Depends only on navra-auth and navra-protocol (the noren #3 keep
+//! Depends only on noren-auth and noren-protocol (the noren #3 keep
 //! list) plus external crates already in the workspace. No dependency on
-//! navra-flow, navra-agent, navra-memory, navra-cognitive, or
-//! navra-server — the crate is unaffected by the pending FREEZE-vs-CUT
+//! noren-flow, noren-agent, noren-memory, noren-cognitive, or
+//! noren-server — the crate is unaffected by the pending FREEZE-vs-CUT
 //! decision and graduates to the konro repo unchanged.
 //!
 //! [konro #1]: https://github.com/smgglrs-ai/konro/issues/1

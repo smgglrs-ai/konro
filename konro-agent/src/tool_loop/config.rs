@@ -2,12 +2,12 @@ use crate::action::ActionRecord;
 use crate::block::ToolBlock;
 use crate::error::AgentError;
 use crate::signal::SignalReceiver;
-use navra_model::{EmbedRequest, InputItem, ModelBackend, ModelResponse};
-use navra_protocol::CallToolResult;
-use navra_protocol::label::DataLabel;
-use navra_protocol::truncate_str;
-use navra_safety_hooks::hooks::HookPipeline;
-use navra_safety_hooks::safety::{FilterContext, FilterPipeline};
+use noren_model::{EmbedRequest, InputItem, ModelBackend, ModelResponse};
+use noren_protocol::CallToolResult;
+use noren_protocol::label::DataLabel;
+use noren_protocol::truncate_str;
+use noren_safety_hooks::hooks::HookPipeline;
+use noren_safety_hooks::safety::{FilterContext, FilterPipeline};
 use std::sync::Arc;
 
 /// Transparent context retriever injected before each model call.
@@ -274,7 +274,7 @@ pub struct ToolLoopResult {
 
 /// Extract text content from a [`CallToolResult`].
 pub fn extract_text(result: &CallToolResult) -> String {
-    use navra_protocol::compat::content_as_text;
+    use noren_protocol::compat::content_as_text;
     let mut parts = Vec::new();
     if result.is_error == Some(true) {
         parts.push("Error: ".to_string());
@@ -495,14 +495,14 @@ pub(super) fn estimate_input_tokens(input: &[InputItem]) -> u32 {
     for item in input {
         total += match item {
             InputItem::FunctionCallOutput(fco) => match &fco.output {
-                navra_model::FunctionCallOutputContent::Text(t) => {
+                noren_model::FunctionCallOutputContent::Text(t) => {
                     konro_cognitive::estimate_tokens(t)
                 }
                 _ => 50,
             },
             InputItem::FunctionCall(fc) => konro_cognitive::estimate_tokens(&fc.arguments) + 20,
             InputItem::Message(m) => match &m.content {
-                navra_model::MessageContent::Text(t) => konro_cognitive::estimate_tokens(t),
+                noren_model::MessageContent::Text(t) => konro_cognitive::estimate_tokens(t),
                 _ => 50,
             },
             _ => 50,

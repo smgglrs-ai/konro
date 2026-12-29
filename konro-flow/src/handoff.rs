@@ -2,7 +2,7 @@
 
 use crate::definition::EdgeDefinition;
 use crate::error::FlowError;
-use navra_model::ResponseTool;
+use noren_model::ResponseTool;
 
 /// Name of the virtual handoff tool.
 pub const HANDOFF_TOOL_NAME: &str = "handoff";

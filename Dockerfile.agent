@@ -2,9 +2,9 @@
 #
 # Security by construction: no shell, no coreutils, no package manager.
 # The model's ONLY interface to the outside world is MCP tool calls
-# through navra's permission/IFC/safety pipeline.
+# through noren's permission/IFC/safety pipeline.
 #
-# The agent connects to a navra gateway (NAVRA_ENDPOINT) which enforces
+# The agent connects to a noren gateway (NAVRA_ENDPOINT) which enforces
 # permissions, IFC labels, and safety filters. Filesystem access is
 # provided by rust-mcp-filesystem running as a separate upstream MCP
 # server managed by the gateway — never inside this container.
@@ -12,9 +12,9 @@
 # Build:   podman build -f Dockerfile.agent -t konro-agent:latest .
 # Run:     podman run --rm --network=slirp4netns:allow_host_loopback=true \
 #            -e NAVRA_ENDPOINT=http://10.0.2.2:9400/mcp \
-#            -e NAVRA_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
-#            -e NAVRA_MODEL_NAME=nemotron-omni \
-#            -e NAVRA_TASK="Review the project" \
+#            -e NOREN_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
+#            -e NOREN_MODEL_NAME=nemotron-omni \
+#            -e NOREN_TASK="Review the project" \
 #            konro-agent:latest
 #
 # For the full image with ONNX Runtime, see Dockerfile.agent-full.

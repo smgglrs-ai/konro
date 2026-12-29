@@ -17,12 +17,12 @@ use config::{
     estimate_input_tokens, export_trace, filter_pii, phase_temperature, truncate_reasoning,
     warn_if_sensitive,
 };
-use navra_model::{
+use noren_model::{
     CreateResponseRequest, FunctionCallItem, FunctionCallOutputContent, FunctionCallOutputItem,
     InputItem, ItemStatus, ModelBackend, ModelResponse, OutputItem, ResponseTool,
 };
-use navra_protocol::truncate_str;
-use navra_safety_hooks::hooks::{ModelCallContext, PostModelOutcome, PreModelOutcome};
+use noren_protocol::truncate_str;
+use noren_safety_hooks::hooks::{ModelCallContext, PostModelOutcome, PreModelOutcome};
 
 /// Execute the agentic tool-use loop using Open Responses.
 ///
@@ -178,8 +178,8 @@ pub async fn run_tool_loop(
         let iteration = progress_iterations;
         // Set structured output format if persona defines a JSON schema
         let text_config = config.output_json_schema.as_ref().map(|schema| {
-            navra_model::responses::request::TextConfig {
-                format: Some(navra_model::ResponseFormat::JsonSchema {
+            noren_model::responses::request::TextConfig {
+                format: Some(noren_model::ResponseFormat::JsonSchema {
                     name: "persona_output".to_string(),
                     description: None,
                     schema: schema.clone(),
@@ -219,14 +219,14 @@ pub async fn run_tool_loop(
                 tools.clone()
             },
             tool_choice: Some(if budget_exhausted {
-                navra_model::ResponseToolChoice::none()
+                noren_model::ResponseToolChoice::none()
             } else if config
                 .force_tool_iterations
                 .is_some_and(|n| progress_iterations < n)
             {
-                navra_model::ResponseToolChoice::required()
+                noren_model::ResponseToolChoice::required()
             } else {
-                navra_model::ResponseToolChoice::auto()
+                noren_model::ResponseToolChoice::auto()
             }),
             max_output_tokens: config.max_tokens,
             temperature: phase_temperature(&config.reasoning_phases, progress_iterations)
@@ -671,9 +671,9 @@ pub async fn run_tool_loop(
                 if let Some(ref phase_lock) = config.flow_phase {
                     *phase_lock.lock().unwrap() = konro_cognitive::FlowPhase::TrajectoryConvergence;
                 }
-                input.push(InputItem::Message(navra_model::MessageItem {
-                    role: navra_model::MessageRole::System,
-                    content: navra_model::MessageContent::Text(warning),
+                input.push(InputItem::Message(noren_model::MessageItem {
+                    role: noren_model::MessageRole::System,
+                    content: noren_model::MessageContent::Text(warning),
                     id: None,
                     status: None,
                 }));
@@ -709,10 +709,10 @@ pub async fn run_tool_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use navra_model::{
+    use noren_model::{
         MessageItem, ModelBackend, ModelError, ModelResponse, OutputItem, ResponseStatus,
     };
-    use navra_protocol::compat::CallToolResultExt as _;
+    use noren_protocol::compat::CallToolResultExt as _;
     use rmcp::model::*;
     use rmcp::service::ServiceExt;
     use std::future::Future;
@@ -846,7 +846,7 @@ mod tests {
     }
 
     fn stop_response(text: &str) -> ModelResponse {
-        use navra_responses::response::Usage;
+        use noren_responses::response::Usage;
         ModelResponse {
             id: "resp_test".into(),
             object: "response".into(),
@@ -879,7 +879,7 @@ mod tests {
     }
 
     fn tool_call_response(tool_name: &str, args: &str) -> ModelResponse {
-        use navra_responses::response::Usage;
+        use noren_responses::response::Usage;
         ModelResponse {
             id: "resp_test".into(),
             object: "response".into(),
@@ -990,7 +990,7 @@ mod tests {
             InputItem::Message(m) => {
                 assert_eq!(
                     m.role,
-                    navra_model::MessageRole::User,
+                    noren_model::MessageRole::User,
                     "retrieved context must be user-role, not system"
                 );
                 let text = m.text();
@@ -1002,7 +1002,7 @@ mod tests {
         // No system-role message may carry the retrieved context
         assert!(!items.iter().any(|i| matches!(i,
             InputItem::Message(m)
-                if m.role == navra_model::MessageRole::System && m.text().contains("[Retrieved context")
+                if m.role == noren_model::MessageRole::System && m.text().contains("[Retrieved context")
         )));
     }
 
@@ -1183,8 +1183,8 @@ mod tests {
     #[test]
     fn extract_text_from_result() {
         let result = CallToolResult::success(vec![
-            navra_protocol::Content::text("line 1"),
-            navra_protocol::Content::text("line 2"),
+            noren_protocol::Content::text("line 1"),
+            noren_protocol::Content::text("line 2"),
         ]);
         assert_eq!(extract_text(&result), "line 1line 2");
     }
@@ -1197,7 +1197,7 @@ mod tests {
 
     #[tokio::test]
     async fn pii_filter_redacts_model_response() {
-        let pipeline = Arc::new(navra_safety_hooks::safety::build_pipeline("standard"));
+        let pipeline = Arc::new(noren_safety_hooks::safety::build_pipeline("standard"));
         let model = MockModel::new(vec![stop_response(
             "The patient's SSN is 123-45-6789 and email is john@example.com",
         )]);
@@ -1252,7 +1252,7 @@ mod tests {
     #[tokio::test]
     async fn pii_filter_does_not_affect_tool_calls() {
         // PII filter only filters model text, not tool call arguments
-        let pipeline = Arc::new(navra_safety_hooks::safety::build_pipeline("standard"));
+        let pipeline = Arc::new(noren_safety_hooks::safety::build_pipeline("standard"));
         let model = MockModel::new(vec![
             tool_call_response("git_status", r#"{"ssn": "123-45-6789"}"#),
             stop_response("Status is clean."),
@@ -1623,7 +1623,7 @@ mod tests {
     async fn compress_extractive_keeps_relevant_content() {
         let home = std::env::var("HOME").unwrap_or_default();
         let model_path = std::path::PathBuf::from(&home)
-            .join(".local/share/navra/models/granite-embedding-r2-onnx/model.onnx");
+            .join(".local/share/noren/models/granite-embedding-r2-onnx/model.onnx");
         if !model_path.exists() {
             eprintln!(
                 "Skipping: Granite embedding model not found at {}",
@@ -1633,12 +1633,12 @@ mod tests {
         }
 
         let tokenizer_path = model_path.parent().unwrap().join("tokenizer.json");
-        let model = navra_model::OnnxBackend::load(
+        let model = noren_model::OnnxBackend::load(
             "test-embed",
             &model_path,
             Some(&tokenizer_path),
-            navra_model::ModelTask::Embedding { dimensions: 384 },
-            navra_model::Device::Cpu,
+            noren_model::ModelTask::Embedding { dimensions: 384 },
+            noren_model::Device::Cpu,
         )
         .expect("Failed to load embedding model");
 
@@ -1698,18 +1698,18 @@ Memory usage is sampled every 30 seconds.";
     async fn compression_ab_comparison() {
         let home = std::env::var("HOME").unwrap_or_default();
         let model_path = std::path::PathBuf::from(&home)
-            .join(".local/share/navra/models/granite-embedding-r2-onnx/model.onnx");
+            .join(".local/share/noren/models/granite-embedding-r2-onnx/model.onnx");
         if !model_path.exists() {
             eprintln!("Skipping: Granite embedding model not found");
             return;
         }
         let tokenizer_path = model_path.parent().unwrap().join("tokenizer.json");
-        let model = navra_model::OnnxBackend::load(
+        let model = noren_model::OnnxBackend::load(
             "test-embed",
             &model_path,
             Some(&tokenizer_path),
-            navra_model::ModelTask::Embedding { dimensions: 384 },
-            navra_model::Device::Cpu,
+            noren_model::ModelTask::Embedding { dimensions: 384 },
+            noren_model::Device::Cpu,
         )
         .expect("Failed to load embedding model");
 

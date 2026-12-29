@@ -11,9 +11,9 @@ use crate::validation::validate_mandate;
 use crate::verification;
 use konro_agent::Agent;
 use konro_agent::signal::{AgentSignal, SignalHandle};
-use navra_auth::ifc::TaintTracker;
-use navra_protocol::label::DataLabel;
-use navra_protocol::truncate_str;
+use noren_auth::ifc::TaintTracker;
+use noren_protocol::label::DataLabel;
+use noren_protocol::truncate_str;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 

@@ -1,6 +1,6 @@
 //! Self-Harness: gateway-driven self-improvement via execution trace analysis.
 //!
-//! Implements the Self-Harness pattern (arxiv 2606.09498) adapted for navra:
+//! Implements the Self-Harness pattern (arxiv 2606.09498) adapted for noren:
 //!
 //! 1. **Weakness mining** — analyze event log traces for failure patterns
 //!    (tool errors, safety violations, retry loops, timeouts)

@@ -11,7 +11,7 @@
 //!   oracle, not a reimplementation of ours.
 //! - [`SandboxClaimProvider`] — noren's Kubernetes warm-pool claim
 //!   (`extensions.agents.x-k8s.io/v1beta1`, `kind: SandboxClaim`),
-//!   mirroring `navra-server/src/agent_spawn.rs`. TTL is
+//!   mirroring `noren-server/src/agent_spawn.rs`. TTL is
 //!   provider-carried metadata (annotations), because the CRD itself has
 //!   no expiry — the 24h TTL in the issue belongs to the pool bootstrap
 //!   token, not the claim.

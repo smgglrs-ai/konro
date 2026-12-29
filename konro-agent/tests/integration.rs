@@ -8,9 +8,9 @@ use konro_agent::{
     ItemStatus, McpClient, MessageItem, ModelBackend, ModelResponse, OutputItem, ResponseStatus,
     ToolLoopConfig, extract_text, run_tool_loop,
 };
-use navra_model::ModelError;
-use navra_protocol::compat::CallToolResultExt;
-use navra_responses::response::Usage;
+use noren_model::ModelError;
+use noren_protocol::compat::CallToolResultExt;
+use noren_responses::response::Usage;
 use rmcp::model::*;
 use rmcp::service::ServiceExt;
 use std::future::Future;
@@ -247,7 +247,7 @@ async fn client_call_external_read_taints() {
         .unwrap();
     assert_eq!(
         client.taint().integrity,
-        navra_protocol::label::Integrity::Untrusted,
+        noren_protocol::label::Integrity::Untrusted,
     );
 }
 

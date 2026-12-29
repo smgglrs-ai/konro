@@ -26,7 +26,7 @@
 //! ```
 
 use konro_adapters::personas::{mint_persona_token, persona};
-use navra_auth::identity::load_or_create_file_identity;
+use noren_auth::identity::load_or_create_file_identity;
 
 use std::time::Duration;
 
@@ -53,12 +53,12 @@ fn live_mint_persona_token() {
         .expect("mint succeeds");
 
     let token =
-        navra_auth::auth::capability::encode_token(&payload, &signer).expect("token encodes");
+        noren_auth::auth::capability::encode_token(&payload, &signer).expect("token encodes");
 
     // Self-check: the minted token must decode+verify against the
     // same key the gateway will load — the roundtrip the server's
     // CapabilityAuthenticator performs.
-    match navra_auth::auth::capability::decode_token(&token, &signer) {
+    match noren_auth::auth::capability::decode_token(&token, &signer) {
         Ok(p) => println!("KONRO_SELF_CHECK=ok exp={} sub={}", p.exp, p.sub),
         Err(e) => println!("KONRO_SELF_CHECK=FAILED: {e}"),
     }
@@ -80,7 +80,7 @@ fn live_verify_token() {
     let token = std::env::var("KONRO_VERIFY_TOKEN").expect("KONRO_VERIFY_TOKEN");
     let signer = load_or_create_file_identity(std::path::Path::new(&key_path))
         .expect("identity key loads or is created");
-    match navra_auth::auth::capability::decode_token(&token, &signer) {
+    match noren_auth::auth::capability::decode_token(&token, &signer) {
         Ok(p) => println!(
             "KONRO_VERIFY=ok sub={} ring={} exp={} iat={} ops={:?} tools={:?}",
             p.sub, p.ring, p.exp, p.iat, p.cap.operations, p.cap.tools

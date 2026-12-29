@@ -31,14 +31,14 @@ pkg-url = "{ repo }/releases/download/v{ version }/konro-agent-v{ version }-darw
 
 [features]
 default = ["onnx"]
-onnx = ["navra-model/onnx", "navra-safety-hooks/onnx"]
+onnx = ["noren-model/onnx", "noren-safety-hooks/onnx"]
 container = []
 
 [dependencies]
-navra-protocol = { workspace = true, default-features = false }
-navra-model = { workspace = true, default-features = false }
-navra-auth = { workspace = true, default-features = false }
-navra-safety-hooks = { workspace = true, default-features = false }
+noren-protocol = { workspace = true, default-features = false }
+noren-model = { workspace = true, default-features = false }
+noren-auth = { workspace = true, default-features = false }
+noren-safety-hooks = { workspace = true, default-features = false }
 konro-cognitive = { path = "../konro-cognitive" }
 rmcp = { workspace = true }
 chrono = "0.4"
@@ -59,7 +59,7 @@ vstd = { workspace = true }
 verify = true
 
 [dev-dependencies]
-navra-responses = { workspace = true }
+noren-responses = { workspace = true }
 async-trait = { workspace = true }
 tokio = { workspace = true, features = ["test-util", "macros"] }
 tempfile = "3"

@@ -11,7 +11,7 @@ edition = "2024"
 konro-agent = { path = "../../konro-agent" }
 # The model layer stays in noren (the graduation's cross-repo edge);
 # this standalone example resolves it directly from the noren repo.
-navra-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
+noren-model = { git = "https://github.com/smgglrs-ai/noren", branch = "main", default-features = false }
 tokio = { version = "1", features = ["full"] }
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }

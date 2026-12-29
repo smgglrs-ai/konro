@@ -16,7 +16,7 @@ use std::collections::HashMap;
 /// with `user_prompt` before the call.
 ///
 /// The MCP client must be connected to a server (or gateway) that exposes
-/// the referenced prompts. When used with navra as the gateway, the
+/// the referenced prompts. When used with noren as the gateway, the
 /// upstream name in [`McpPromptRef`] identifies which upstream server the
 /// prompt belongs to — the gateway proxies the `prompts/get` call.
 ///
@@ -56,7 +56,7 @@ pub async fn resolve_mcp_prompts(
                     .messages
                     .iter()
                     .filter_map(|m| match &m.content {
-                        navra_protocol::PromptMessageContent::Text(t) => Some(t.text.as_str()),
+                        noren_protocol::PromptMessageContent::Text(t) => Some(t.text.as_str()),
                         _ => None,
                     })
                     .collect::<Vec<_>>()
@@ -124,7 +124,7 @@ pub async fn resolve_persona_source(
         .messages
         .iter()
         .filter_map(|m| match &m.content {
-            navra_protocol::PromptMessageContent::Text(t) => Some(t.text.as_str()),
+            noren_protocol::PromptMessageContent::Text(t) => Some(t.text.as_str()),
             _ => None,
         })
         .collect::<Vec<_>>()

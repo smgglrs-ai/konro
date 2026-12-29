@@ -1,6 +1,6 @@
 //! Standalone agent binary using the konro-agent SDK.
 //!
-//! Demonstrates how to build a CLI agent that connects to a navra
+//! Demonstrates how to build a CLI agent that connects to a noren
 //! gateway (or any MCP server), selects a model backend, and runs
 //! a single task through the agentic tool-use loop.
 //!
@@ -20,15 +20,15 @@ use konro_agent::{Agent, Locality, OpenAiBackend};
 /// A standalone AI agent powered by konro-agent.
 #[derive(Parser)]
 #[command(name = "konro-standalone-agent")]
-#[command(about = "Run a single task through a navra MCP gateway")]
+#[command(about = "Run a single task through a noren MCP gateway")]
 struct Cli {
-    /// MCP server endpoint URL (navra gateway or any MCP server).
+    /// MCP server endpoint URL (noren gateway or any MCP server).
     #[arg(long, default_value = "http://localhost:3000/mcp")]
     endpoint: String,
 
     /// Bearer token for authenticating with the MCP server.
-    /// Not required for local development with default navra config.
-    #[arg(long, env = "NAVRA_TOKEN")]
+    /// Not required for local development with default noren config.
+    #[arg(long, env = "NOREN_TOKEN")]
     token: Option<String>,
 
     /// Model name to use for inference (passed to the backend).

@@ -70,7 +70,7 @@ fn assemble_software_developer() {
 #[test]
 fn assemble_guardian_loads_directives() {
     let forge = ForgeService::load_allow_unsigned(&cognitive_core_path()).unwrap();
-    let output = assemble(&forge, "navra_guardian", "Check system", None, None).unwrap();
+    let output = assemble(&forge, "noren_guardian", "Check system", None, None).unwrap();
     let prompt = output.system_prompt();
     assert!(
         prompt.contains("Core Directives"),

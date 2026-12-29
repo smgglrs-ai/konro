@@ -6,7 +6,7 @@ Cognitive core for AI agent identity: personas, directives, and prompt assembly.
 
 Loads persona, directive, and heuristic YAML files from a cognitive
 core directory, then assembles them into structured prompts via the
-Weaver. Compatible with the Python navra cognitive core format.
+Weaver. Compatible with the Python noren cognitive core format.
 
 ## Key types
 
@@ -32,7 +32,7 @@ println!("{}", output.system_prompt());
 ## Dependency layer
 
 ```
-konro-cognitive  (no navra deps -- leaf crate)
+konro-cognitive  (no noren deps -- leaf crate)
 ```
 
 ## Reference

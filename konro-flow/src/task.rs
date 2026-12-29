@@ -2,7 +2,7 @@
 
 use crate::definition::{BackEdgeDefinition, TaskDefinition};
 use crate::verification::VerificationConfig;
-use navra_protocol::label::DataLabel;
+use noren_protocol::label::DataLabel;
 use serde::Deserialize;
 use std::collections::HashMap;
 

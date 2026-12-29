@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use navra_protocol::label::{Confidentiality, DataLabel, Integrity};
+use noren_protocol::label::{Confidentiality, DataLabel, Integrity};
 use serde::{Deserialize, Serialize};
 
 use crate::types::SkillCard;
