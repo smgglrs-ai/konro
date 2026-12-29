@@ -68,6 +68,13 @@ REPORT: the deliverable shape.
 
 - **Fail closed.** A red gate is recorded, never forced. A vacuous PASS is
   worse than a FAIL; an UNRUN harness is a vacuous pass.
+- **CI verdicts gate round closes, not continuations (owner ruling
+  2026-12-29).** A CI run is per-commit: landing follow-up work in a held
+  repo during a watch does not invalidate the watched run. The verdict
+  gates the green claim, the numbers-carrying docs commit, and the claim
+  release — never the continuation of local work. An agent idling through
+  a CI watch while holding repos with queued work is leaving capacity
+  idle.
 - **Never force a landing.** A partial with its blockers recorded beats a
   dirty merge (the #24 pattern: half landed, half reverted, all recorded).
 - **Cross-agent reads catch cross-agent errors.** The redundant-fix catch,
