@@ -58,3 +58,7 @@ konro #1; noren main through `c19445f2`):
 Cross-refs: konro #1 (the round comments + the checklist),
 noren #3 (the MOVE disposition), org #10 (R7/V16/R5 findings
 dispositioned), org #6 (model-hub extraction — S1's re-scope).
+
+## The .lean retirement (2026-12-29)
+
+The .lean project-management layer is RETIRED per the owner ruling (2026-12-29): GitHub issues + the project board are the single work index, docs/status the narrative, AGENTS.md the policy — three trackers where two suffice was the practice-15 anti-pattern, and cold sessions never read .lean anyway. The durable content migrated: KONRO-002 (the live D1-D5 navra-auth companion tracker) is now konro issue #2; the full .lean record (activity.log, plan files, item YAMLs) is archived verbatim at docs/history/lean-archive/.
