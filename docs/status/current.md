@@ -47,9 +47,10 @@ konro #1; noren main through `c19445f2`):
   persona-less gateway is a design question, not a mechanical
   gate (recorded on konro #1)
 - S2-model-runtime / S2-model-server: the embedded-feature edges,
-  same substrate class (agent spawning's model layer); the
-  remaining rounds of the shrink, sequenced after the design
-  questions
+  same substrate class (agent spawning's model layer, the
+  openshell remote-exec seam) — deferred with the analysis on
+  konro #1 rather than rushed against the change-acceptance
+  ruling; the shrink's remaining rounds
 - S7 (the agentic pentest): NOT this round per the ruling — it
   follows the shrink against the shrunk tree; the shrunk surface
   is ready for it modulo the two deferred gates
