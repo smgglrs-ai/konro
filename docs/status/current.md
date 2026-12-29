@@ -1,5 +1,34 @@
 # konro — status
 
+## 2026-12-30 — konro main follows the noren rename: the git-dep re-point (noren #4)
+
+konro's five noren git dependencies renamed navra-* → noren-* (auth,
+protocol, model, safety-hooks, responses) + every use-path, comment,
+and test fixture followed; the lock re-seeded incrementally on
+fishtank against noren main 83b3c93d — the pre-org#4 seed had pinned
+714e03e9, so the seed also carries the org #4-era transitive deps
+(openai-wire, the ndarray class; 21 package deltas, one windows-sys
+edge bump in the re-resolved subtree). konro main `4366721` →
+`931e9d8`.
+
+The re-seed surfaced two round-scoped fixes: cognitive_core's
+integrity set (personas/navra_guardian.yaml → noren_guardian.yaml +
+checksums.sha256 regenerated with the generator's own algorithm —
+the integrity tests are the fail-closed verifier) and deny.toml
+[sources] allowing the openai-wire git source (a standing transitive
+since org #4 rung C).
+
+Battery (fishtank): build/clippy green, `cargo test --workspace`
+**644/0**, docs green, cargo-deny all four green, the Kani drift
+count **30 exact**. CI green on the landed tip: Check + both agent
+container images.
+
+Kept verbatim: NAVRA_ENDPOINT (the cross-repo env contract),
+x-navra-sandbox (the wire header konro-agent sends at
+konro-agent/src/bin/agent.rs), NAVRA-<n> IDs, docs/graduation +
+docs/history (records), the README lineage notes. The full judgment
+ledger: noren #4.
+
 ## 2026-12-29 — the Phase-2 shrink round (S1 + the noren-side surgery through S6)
 
 The 2026-12-29 owner decision executed: the konro Phase-2 shrink
