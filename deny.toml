@@ -60,11 +60,13 @@ highlight = "all"
 
 [sources]
 # Only crates.io and the noren repository (the graduation edge) are
-# allowed sources.
+# allowed sources. openai-wire joins with the 2026-12-29 re-seed:
+# noren-model (org #4 rung C) made it a standing dep, so it is now a
+# transitive git source of konro's noren-auth/protocol/model graph.
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = ["https://github.com/smgglrs-ai/noren"]
+allow-git = ["https://github.com/smgglrs-ai/noren", "https://github.com/smgglrs-ai/openai-wire"]
 
 [advisories]
 version = 2
