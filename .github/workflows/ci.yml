@@ -20,6 +20,11 @@ jobs:
         # Carried from noren's ci.yml (alsa-lib-devel kept: harmless,
         # and the noren git deps' feature set is not pruned here).
         # git-core is required for the noren git dependency fetch.
+        # Toolchain class: Fedora 44's dnf-packaged rust (distro-
+        # managed; ignores rust-toolchain.toml). The 2026-12-30 org
+        # stable-floor pin (rustc 1.101.0, org #9) governs rustup
+        # hosts; putting CI on it needs a rustup-in-container install
+        # — its own round, not a pin edit.
         run: dnf install -y gcc gcc-c++ make rust cargo clippy rustfmt alsa-lib-devel pkg-config protobuf-compiler git-core
 
       - name: Checkout
@@ -57,6 +62,7 @@ jobs:
 
     steps:
       - name: Install build dependencies
+        # Same distro-toolchain class as Check (see its note).
         run: dnf install -y gcc gcc-c++ make rust cargo alsa-lib-devel pkg-config protobuf-compiler git-core
 
       - name: Checkout
