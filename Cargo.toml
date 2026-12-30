@@ -12,10 +12,12 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 rust-version = "1.98"
-homepage = "https://github.com/smgglrs-ai/konro"
 repository = "https://github.com/smgglrs-ai/konro"
+# No workspace `homepage` (duplicates `repository` —
+# cargo::redundant_homepage) and no workspace `publish` (unused:
+# every member manifest declares `publish = false` itself —
+# cargo::unused_workspace_package_fields; cargo 1.100/1.101 lints).
 # Crates are consumed from this repository only; never published.
-publish = false
 
 [workspace.dependencies]
 # --- the noren edge -------------------------------------------------------

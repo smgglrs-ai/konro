@@ -1,7 +1,6 @@
 [package]
 name = "konro-flow"
 description = "Declarative multi-agent flow engine with handoff-based routing"
-homepage.workspace = true
 repository.workspace = true
 version.workspace = true
 edition.workspace = true
