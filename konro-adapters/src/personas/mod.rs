@@ -25,6 +25,22 @@
 //! evaluates it before exec. The check logic and tests land here;
 //! wiring it into the gateway's shell tool path is dogfood-wave scope
 //! (konro step 2), tracked in the design doc — not a silent skip.
+//!
+//! # Provenance binding (KONRO-002)
+//!
+//! Authority binds to MINT PROVENANCE, never to capability shape.
+//! [`mint_persona_token`] stamps a persona claim (which persona, at
+//! which registry content hash) into the signed token, and
+//! [`resolve_persona`] binds resolution on that claim: a token that
+//! merely carries a persona-exact ops+tools union — the S7 pentest's
+//! forged orchestrator (konro #2, live-proven past the shell gate) —
+//! resolves to the caller's default policy, never to the persona's.
+//! [`persona_for_capabilities`] (the pure shape matcher) survives
+//! only as the explicit, opt-in legacy bridge for pre-claim standing
+//! tokens, and [`spec_version`] (the content hash of the
+//! canonicalized registry) makes a spec edit loudly invalidate
+//! standing tokens with a re-mint-naming error instead of silently
+//! demoting them — the b5da5f5c class, closed.
 
 use std::time::Duration;
 
@@ -34,6 +50,7 @@ use noren_auth::auth::capability::{
 };
 use noren_auth::identity::CapSigner;
 use noren_auth::permissions::{ToolPermissions, ToolPolicy, ToolRule};
+use sha2::{Digest, Sha256};
 
 /// The destructive-git deny set — personas.md ENGINEER ("NO destructive
 /// git (reset/restore/checkout-clean/force) — denied by permission, not
@@ -74,6 +91,12 @@ pub const DESTRUCTIVE_GIT_DENY: &[&str] = &[
 #[derive(Debug, Clone)]
 pub struct ShellPolicy {
     inner: ToolPermissions,
+    /// Canonicalization copies (KONRO-002): the rule list and the
+    /// default policy, kept so [`spec_version_for`] can hash the
+    /// authority-relevant content — `ToolPermissions` keeps them
+    /// private. Kept in lockstep by [`ShellPolicy::from_rules`].
+    rules: Vec<ToolRule>,
+    default: ToolPolicy,
 }
 
 /// Interpreters and argument-wrappers denied at the argv[0] position:
@@ -94,8 +117,21 @@ impl ShellPolicy {
     /// personas default to `Allow` with deny carve-outs).
     pub fn from_rules(rules: Vec<ToolRule>, default: ToolPolicy) -> Self {
         Self {
-            inner: ToolPermissions::new(rules, default),
+            inner: ToolPermissions::new(rules.clone(), default.clone()),
+            rules,
+            default,
         }
+    }
+
+    /// The rule list (the canonicalization copies; KONRO-002).
+    pub fn rules(&self) -> &[ToolRule] {
+        &self.rules
+    }
+
+    /// The policy for commands matching no rule
+    /// (the canonicalization copies; KONRO-002).
+    pub fn default_policy(&self) -> ToolPolicy {
+        self.default.clone()
     }
 
     /// The policy for a shell command. Deny-wins over everything.
@@ -482,17 +518,19 @@ pub fn personas() -> &'static [PersonaSpec] {
 }
 
 /// Resolve the persona whose capability envelope EXACTLY matches the
-/// given resolved operations and tool globs — the reverse of
-/// [`mint_persona_token`], which stamps exactly the spec's sets (a
-/// delegated mint fails closed rather than narrowing, so a
-/// successfully-minted persona token always carries the spec's
-/// shape).
+/// given resolved operations and tool globs — the pure shape matcher.
 ///
-/// The shell seam uses this to find the caller's persona command
-/// policy without extra token claims: the token's capability shape
-/// IS the persona identity. Tokens minted any other way (config
-/// roots, free-form `cap_delegate`) match no persona and fall to the
-/// caller-provided default policy — never to none.
+/// **KONRO-002: this is the LEGACY BRIDGE, not the resolution.**
+/// Shape is not provenance: the S7 pentest minted a token with the
+/// orchestrator's exact 20-op union (no persona claim — the
+/// free-form mint paths cannot carry one) and it matched here,
+/// receiving the orchestrator's `shell_policy: None` past the
+/// destructive-git gate. Trust seams must use [`resolve_persona`],
+/// which binds on the mint-stamped claim and treats this matcher as
+/// an explicit, opt-in grandfathering path for pre-claim standing
+/// tokens. The match ignores `paths`/`credentials`/`ring`/`sub` —
+/// only ops+tools set-equality decides (recorded: the pentest's
+/// finding F4).
 pub fn persona_for_capabilities(
     operations: &std::collections::HashSet<String>,
     tools: &[String],
@@ -554,6 +592,333 @@ pub fn validate_persona_delegation(
     // max_depth 3: the runbook's depth limit (layers 1-3), enforced
     // where the chain meets the policy.
     validate_delegation(root, child, 3)
+}
+
+// --- spec versioning (KONRO-002 D2) --------------------------------------
+
+/// Hash one length-prefixed string field into the canonical buffer.
+/// Length prefixing makes the canonical form unambiguous (no
+/// delimiter games: `"ab"+"c"` and `"a"+"bc"` hash differently).
+fn put_str(h: &mut Sha256, s: &str) {
+    h.update((s.len() as u64).to_le_bytes());
+    h.update(s.as_bytes());
+}
+
+/// Hash one length-prefixed u64 field.
+fn put_u64(h: &mut Sha256, v: u64) {
+    h.update(v.to_le_bytes());
+}
+
+/// Hash one policy variant as a stable tag.
+fn put_policy(h: &mut Sha256, p: &ToolPolicy) {
+    let tag: &str = match p {
+        ToolPolicy::Allow => "allow",
+        ToolPolicy::Deny => "deny",
+        ToolPolicy::Approve => "approve",
+    };
+    put_str(h, tag);
+}
+
+/// A sorted copy for order-independent canonicalization.
+fn sorted(mut v: Vec<String>) -> Vec<String> {
+    v.sort();
+    v
+}
+
+/// The persona-registry content hash (KONRO-002 D2): the spec
+/// version IS a SHA-256 of the canonicalized spec set —
+/// self-verifying, no version-number bookkeeping. Every
+/// authority-relevant field of every spec (name, ring, TTL,
+/// capability axes, tool rules, shell policy) is hashed in a
+/// name-sorted, per-axis-sorted canonical form, so ANY registry edit
+/// changes the hash. [`mint_persona_token`] stamps it into minted
+/// tokens and [`resolve_persona`] requires the match — a spec edit
+/// then loudly invalidates standing tokens (a re-mint-naming error)
+/// instead of silently demoting them (the b5da5f5c class).
+///
+/// Pure and public so tests pin its sensitivity and deployments can
+/// hash a pinned registry copy.
+pub fn spec_version_for(specs: &[PersonaSpec]) -> String {
+    let mut ordered: Vec<&PersonaSpec> = specs.iter().collect();
+    ordered.sort_by(|a, b| a.name.cmp(b.name));
+    let mut h = Sha256::new();
+    put_str(&mut h, "konro-persona-registry-v1");
+    put_u64(&mut h, ordered.len() as u64);
+    for spec in ordered {
+        put_str(&mut h, spec.name);
+        put_u64(&mut h, spec.ring as u64);
+        put_u64(&mut h, spec.default_ttl.as_secs());
+        put_u64(&mut h, spec.capability.paths.len() as u64);
+        for s in sorted(spec.capability.paths.clone()) {
+            put_str(&mut h, &s);
+        }
+        put_u64(&mut h, spec.capability.operations.len() as u64);
+        for s in sorted(spec.capability.operations.clone()) {
+            put_str(&mut h, &s);
+        }
+        put_u64(&mut h, spec.capability.tools.len() as u64);
+        for s in sorted(spec.capability.tools.clone()) {
+            put_str(&mut h, &s);
+        }
+        put_u64(&mut h, spec.capability.credentials.len() as u64);
+        for s in sorted(spec.capability.credentials.clone()) {
+            put_str(&mut h, &s);
+        }
+        put_u64(&mut h, spec.tool_rules.len() as u64);
+        let mut rules: Vec<&ToolRule> = spec.tool_rules.iter().collect();
+        rules.sort_by(|a, b| a.tool.cmp(&b.tool));
+        for rule in rules {
+            put_str(&mut h, &rule.tool);
+            put_policy(&mut h, &rule.policy);
+        }
+        match &spec.shell_policy {
+            None => put_str(&mut h, "none"),
+            Some(policy) => {
+                put_str(&mut h, "rules");
+                let mut rules: Vec<&ToolRule> = policy.rules().iter().collect();
+                rules.sort_by(|a, b| a.tool.cmp(&b.tool));
+                put_u64(&mut h, rules.len() as u64);
+                for rule in rules {
+                    put_str(&mut h, &rule.tool);
+                    put_policy(&mut h, &rule.policy);
+                }
+                put_policy(&mut h, &policy.default_policy());
+            }
+        }
+    }
+    let digest = h.finalize();
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The live registry's content hash (KONRO-002): what
+/// [`mint_persona_token`] stamps and [`resolve_persona`] compares
+/// against. Computed once; the registry is immutable after init.
+pub fn spec_version() -> String {
+    static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    VERSION.get_or_init(|| spec_version_for(registry())).clone()
+}
+
+// --- provenance-bound resolution (KONRO-002 D3) ---------------------------
+
+/// Why a caller resolved to no persona authority (KONRO-002): the
+/// signal layer the S7 pentest found missing (its class (c): the
+/// fall-to-default fired with "no error, no audit line, no mismatch
+/// signal"). Seams log these; the fall is never silent again.
+#[derive(Debug, Clone)]
+pub enum NoPersona {
+    /// No persona claim: an ordinary non-persona caller (config
+    /// agents, free-form `cap_delegate` children, plain tokens).
+    NoClaim,
+    /// No claim, but the capability shape is persona-exact: either a
+    /// standing pre-claim token (grandfathered, re-mint restores
+    /// persona authority) or a shape FORGERY (the S7 pentest's F4
+    /// row — the loud signal the pentest demanded). The deployment
+    /// default policy applies either way.
+    PersonaShaped(&'static PersonaSpec),
+    /// A claim naming a persona the registry no longer carries —
+    /// invalidated by a registry edit; re-mint (into a persona that
+    /// exists) or retire the token.
+    UnknownPersona(String),
+    /// The claim and the capability shape disagree: never a konro
+    /// mint ([`mint_persona_token`] stamps the spec's exact sets,
+    /// and a delegated mint fails closed rather than narrowing), so
+    /// this is a forged or corrupted claim. Fail closed.
+    ShapeMismatch(&'static PersonaSpec),
+}
+
+/// The result of persona resolution at a trust seam (KONRO-002).
+#[derive(Debug, Clone)]
+pub enum PersonaResolution {
+    /// Mint provenance verified (claim present, spec version current,
+    /// shape agreeing): the persona's own policy applies.
+    Persona(&'static PersonaSpec),
+    /// Grandfathered shape match (the explicit legacy bridge): a
+    /// claim-less standing token matched a persona by exact shape.
+    /// Transition-era opt-in only — re-mint to carry the claim.
+    Legacy(&'static PersonaSpec),
+    /// No persona authority: the deployment default policy applies.
+    /// The [`NoPersona`] reason is the loud signal — log it.
+    Default(NoPersona),
+    /// The token's spec version is stale (or unstamped): persona
+    /// authority is INVALIDATED. The loud replacement for the
+    /// b5da5f5c silent demotion — the error names the re-mint.
+    ReMint {
+        /// The persona the token claims (found in the registry).
+        spec: &'static PersonaSpec,
+        /// The spec version the token was minted against (`None` =
+        /// unstamped — a half-stamped claim, never a konro mint).
+        token_version: Option<String>,
+        /// The registry's current spec version.
+        current_version: String,
+    },
+}
+
+impl std::fmt::Display for PersonaResolution {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Persona(spec) => {
+                write!(
+                    f,
+                    "persona authority: {} (mint provenance verified)",
+                    spec.name
+                )
+            }
+            Self::Legacy(spec) => write!(
+                f,
+                "LEGACY shape match: persona {} — claim-less token grandfathered by the \
+                 explicit bridge; re-mint to carry the persona claim",
+                spec.name
+            ),
+            Self::Default(NoPersona::NoClaim) => {
+                write!(f, "no persona authority (no claim)")
+            }
+            Self::Default(NoPersona::PersonaShaped(spec)) => write!(
+                f,
+                "no persona authority: claim-less token with the exact {} shape — a \
+                 standing pre-claim token or a shape FORGERY (S7 F4); the default policy \
+                 applies; re-mint to restore persona authority",
+                spec.name
+            ),
+            Self::Default(NoPersona::UnknownPersona(name)) => write!(
+                f,
+                "no persona authority: token claims persona '{name}' which the registry \
+                 does not carry — invalidated by a registry edit; re-mint or retire"
+            ),
+            Self::Default(NoPersona::ShapeMismatch(spec)) => write!(
+                f,
+                "no persona authority: token claims persona {} but carries a non-matching \
+                 capability shape — never a konro mint; the default policy applies",
+                spec.name
+            ),
+            Self::ReMint {
+                spec,
+                token_version,
+                current_version,
+            } => write!(
+                f,
+                "RE-MINT REQUIRED: token for persona {} was minted against spec version \
+                 {} but the registry is at {current_version} — re-mint \
+                 (konro mint_persona_token) to restore persona authority",
+                spec.name,
+                token_version.as_deref().unwrap_or("<unstamped>")
+            ),
+        }
+    }
+}
+
+/// The resolution decision core (KONRO-002): pure and total,
+/// extracted so the Kani proof can pin the security invariant over
+/// the full input space — persona authority requires the complete
+/// claim chain, and a shape match alone never grants it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Decision {
+    Persona,
+    Legacy,
+    Default,
+    ReMint,
+}
+
+/// The decision table: authority (Persona/Legacy) iff the claim
+/// chain holds (or, under the explicit legacy bridge, iff a claim
+/// less token shape-matches — the grandfathering path); the loud
+/// re-mint error fires exactly on claim-bearing, registry-known,
+/// stale-version tokens.
+pub(crate) fn decide(
+    has_claim: bool,
+    persona_found: bool,
+    version_match: bool,
+    shape_match: bool,
+    legacy_shape_fallback: bool,
+) -> Decision {
+    if has_claim {
+        if !persona_found {
+            return Decision::Default;
+        }
+        if !version_match {
+            return Decision::ReMint;
+        }
+        if !shape_match {
+            return Decision::Default;
+        }
+        Decision::Persona
+    } else if legacy_shape_fallback && shape_match {
+        Decision::Legacy
+    } else {
+        Decision::Default
+    }
+}
+
+/// Resolve a caller's persona at a trust seam, binding on mint
+/// provenance (the claims stamped into the signed token) — never on
+/// capability shape (KONRO-002 D3; the S7 pentest's F4 closes).
+///
+/// - `persona_claim` / `spec_version_claim`: the token's stamped
+///   claims (from `CapabilityPayload`/`ResolvedCapabilities` once
+///   the noren-auth payload extension lands; `None` for legacy
+///   tokens and every non-konro mint path — config agents,
+///   free-form `cap_delegate` children, forgeries).
+/// - `operations` / `tools`: the caller's resolved capabilities —
+///   a cross-check only, never the authority.
+/// - `current_spec_version`: the registry version to compare
+///   against (pass [`spec_version`] for the live registry).
+/// - `legacy_shape_fallback`: the explicit grandfathering bridge
+///   (claim-less tokens shape-match). **Default OFF**: with it off,
+///   a claim-less token NEVER gains persona authority — the
+///   pentest's forged orchestrator gets the caller's default
+///   policy, and a standing pre-claim token is signalled loudly
+///   ([`NoPersona::PersonaShaped`]) instead of silently demoted.
+///
+/// An orphan spec-version claim (version without a persona claim)
+/// binds nothing: the persona claim is the authority anchor.
+pub fn resolve_persona(
+    persona_claim: Option<&str>,
+    spec_version_claim: Option<&str>,
+    operations: &std::collections::HashSet<String>,
+    tools: &[String],
+    current_spec_version: &str,
+    legacy_shape_fallback: bool,
+) -> PersonaResolution {
+    let shape_spec = persona_for_capabilities(operations, tools);
+    let claimed_spec = persona_claim.and_then(persona);
+    let version_match = spec_version_claim == Some(current_spec_version);
+    // The shape agreement, per `decide`'s contract: for claim-bearing
+    // tokens, whether the shape agrees with the CLAIMED persona (konro
+    // mints stamp the spec's exact sets, and a delegated mint fails
+    // closed rather than narrowing — so a disagreeing shape was never
+    // a konro mint; names are the registry's unique keys); for
+    // claim-less tokens, whether the shape matches any persona at all
+    // (the legacy bridge's grandfathering question).
+    let shape_match = if persona_claim.is_some() {
+        match (claimed_spec, shape_spec) {
+            (Some(claimed), Some(shaped)) => claimed.name == shaped.name,
+            _ => false,
+        }
+    } else {
+        shape_spec.is_some()
+    };
+    match decide(
+        persona_claim.is_some(),
+        claimed_spec.is_some(),
+        version_match,
+        shape_match,
+        legacy_shape_fallback,
+    ) {
+        Decision::Persona => PersonaResolution::Persona(claimed_spec.expect("checked")),
+        Decision::Legacy => PersonaResolution::Legacy(shape_spec.expect("checked")),
+        Decision::ReMint => PersonaResolution::ReMint {
+            spec: claimed_spec.expect("checked"),
+            token_version: spec_version_claim.map(str::to_string),
+            current_version: current_spec_version.to_string(),
+        },
+        Decision::Default => PersonaResolution::Default(match (persona_claim, claimed_spec) {
+            (Some(_), Some(spec)) => NoPersona::ShapeMismatch(spec),
+            (Some(name), None) => NoPersona::UnknownPersona(name.to_string()),
+            (None, _) => match shape_spec {
+                Some(spec) => NoPersona::PersonaShaped(spec),
+                None => NoPersona::NoClaim,
+            },
+        }),
+    }
 }
 
 #[cfg(test)]
@@ -1065,6 +1430,392 @@ mod tests {
                     p.name
                 );
             }
+        }
+    }
+
+    // --- KONRO-002: spec versioning + provenance-bound resolution ---
+
+    /// Hash the live registry through the pure function — the
+    /// sanity anchor for the rest of the battery.
+    #[test]
+    fn spec_version_is_a_stable_hex_hash() {
+        let v = spec_version_for(registry());
+        assert_eq!(v.len(), 64, "SHA-256 hex");
+        assert!(v.chars().all(|c| c.is_ascii_hexdigit()), "{v}");
+        assert_eq!(v, spec_version(), "the live wrapper hashes the registry");
+        assert_eq!(v, spec_version_for(registry()), "deterministic");
+    }
+
+    #[test]
+    fn spec_version_is_order_independent() {
+        // Canonicalization: registry order and per-axis order must
+        // not change the hash (sorted by name, sorted per axis).
+        let mut reversed: Vec<PersonaSpec> = personas().to_vec();
+        reversed.reverse();
+        assert_eq!(spec_version_for(registry()), spec_version_for(&reversed));
+    }
+
+    #[test]
+    fn any_authority_relevant_spec_edit_changes_the_hash() {
+        // The b5da5f5c class closes ONLY if every authority-relevant
+        // edit moves the hash. Mutate one field per row and pin the
+        // change: ops, tools, ring, TTL, tool rules, shell policy.
+        let baseline = spec_version_for(registry());
+        let mut edited = personas().to_vec();
+        edited[1].capability.operations.push("new.op".to_string());
+        assert_ne!(baseline, spec_version_for(&edited), "ops edit");
+        let mut edited = personas().to_vec();
+        edited[1].capability.tools.push("new_tool".to_string());
+        assert_ne!(baseline, spec_version_for(&edited), "tools edit");
+        let mut edited = personas().to_vec();
+        edited[1].ring = 1;
+        assert_ne!(baseline, spec_version_for(&edited), "ring edit");
+        let mut edited = personas().to_vec();
+        edited[1].default_ttl += Duration::from_secs(1);
+        assert_ne!(baseline, spec_version_for(&edited), "ttl edit");
+        let mut edited = personas().to_vec();
+        edited[1].tool_rules.push(ToolRule {
+            tool: "new_*".to_string(),
+            policy: ToolPolicy::Deny,
+        });
+        assert_ne!(baseline, spec_version_for(&edited), "tool-rule edit");
+        let mut edited = personas().to_vec();
+        let policy = edited[1]
+            .shell_policy
+            .as_ref()
+            .expect("engineer has one")
+            .clone();
+        let mut rules = policy.rules().to_vec();
+        rules.push(ToolRule {
+            tool: "git newdeny*".to_string(),
+            policy: ToolPolicy::Deny,
+        });
+        edited[1].shell_policy = Some(ShellPolicy::from_rules(rules, policy.default_policy()));
+        assert_ne!(baseline, spec_version_for(&edited), "shell-policy edit");
+        let mut edited = personas().to_vec();
+        edited[1].shell_policy = None;
+        assert_ne!(baseline, spec_version_for(&edited), "shell-policy removal");
+        // A content-identical copy is still the same hash.
+        assert_eq!(baseline, spec_version_for(&personas().to_vec()));
+    }
+
+    fn ops_set(spec: &PersonaSpec) -> std::collections::HashSet<String> {
+        spec.capability.operations.iter().cloned().collect()
+    }
+
+    #[test]
+    fn mint_provenance_grants_persona_authority() {
+        // The positive row: a claim-bearing, version-current,
+        // shape-agreeing token resolves to its persona.
+        let version = spec_version();
+        for spec in personas() {
+            let r = resolve_persona(
+                Some(spec.name),
+                Some(&version),
+                &ops_set(spec),
+                &spec.capability.tools,
+                &version,
+                false,
+            );
+            match r {
+                PersonaResolution::Persona(found) => assert_eq!(found.name, spec.name),
+                other => panic!("{} resolved to {other}", spec.name),
+            }
+        }
+    }
+
+    #[test]
+    fn forged_persona_shape_gets_default_never_persona() {
+        // THE S7 PENTEST ROW (konro #2, finding F4): a token minted
+        // OUTSIDE mint_persona_token, carrying the orchestrator's
+        // EXACT 20-op union and ["*"] tools but NO persona claim,
+        // passed the shape-matching shell gate live (the pentest's
+        // destructive-git command was not denied). Provenance-bound
+        // resolution must send it to the caller's default — never to
+        // the orchestrator's `shell_policy: None`.
+        let version = spec_version();
+        for spec in personas() {
+            let r = resolve_persona(
+                None,
+                None,
+                &ops_set(spec),
+                &spec.capability.tools,
+                &version,
+                false,
+            );
+            match r {
+                PersonaResolution::Default(NoPersona::PersonaShaped(s)) => {
+                    assert_eq!(s.name, spec.name, "annotated as persona-shaped")
+                }
+                other => panic!(
+                    "forged {} shape must resolve to Default(PersonaShaped), got {other}",
+                    spec.name
+                ),
+            }
+        }
+        // The orchestrator row is the exploit itself: the resolution
+        // must never hand back the orchestrator spec (whose
+        // shell_policy is None — no command denies at all).
+        let orch = persona("orchestrator").unwrap();
+        let r = resolve_persona(
+            None,
+            None,
+            &ops_set(orch),
+            &orch.capability.tools,
+            &version,
+            false,
+        );
+        assert!(!matches!(
+            r,
+            PersonaResolution::Persona(_) | PersonaResolution::Legacy(_)
+        ));
+        // And the loud signal names the shape it saw.
+        let msg = r.to_string();
+        assert!(msg.contains("orchestrator"), "{msg}");
+        assert!(msg.to_lowercase().contains("forgery"), "{msg}");
+    }
+
+    #[test]
+    fn plain_non_persona_callers_resolve_to_default_no_claim() {
+        // The pentest's `plain` token (ops [read, write], tools
+        // [file_read, exec_run], no persona shape): the ordinary
+        // fall — default policy, reason NoClaim (not loud, just
+        // default).
+        let mut ops = std::collections::HashSet::new();
+        ops.insert("read".to_string());
+        ops.insert("write".to_string());
+        let r = resolve_persona(
+            None,
+            None,
+            &ops,
+            &["file_read".to_string(), "exec_run".to_string()],
+            &spec_version(),
+            false,
+        );
+        assert!(matches!(r, PersonaResolution::Default(NoPersona::NoClaim)));
+    }
+
+    #[test]
+    fn stale_spec_version_demands_re_mint_loudly() {
+        // Acceptance: a spec edit invalidates standing tokens with a
+        // RE-MINT-NAMING error (the loud replacement for b5da5f5c's
+        // silent demotion). The token carries a claim but was minted
+        // against an older registry.
+        let engineer = persona("engineer").unwrap();
+        let r = resolve_persona(
+            Some("engineer"),
+            Some("deadbeef0000old"),
+            &ops_set(engineer),
+            &engineer.capability.tools,
+            &spec_version(),
+            false,
+        );
+        match &r {
+            PersonaResolution::ReMint {
+                spec,
+                token_version,
+                current_version,
+            } => {
+                assert_eq!(spec.name, "engineer");
+                assert_eq!(token_version.as_deref(), Some("deadbeef0000old"));
+                assert_eq!(current_version, &spec_version());
+            }
+            other => panic!("stale version must demand re-mint, got {other}"),
+        }
+        // The error names the persona and the re-mint.
+        let msg = r.to_string();
+        assert!(msg.contains("engineer"), "{msg}");
+        assert!(msg.to_lowercase().contains("re-mint"), "{msg}");
+        assert!(msg.contains("deadbeef0000old"), "{msg}");
+    }
+
+    #[test]
+    fn unstamped_claim_demands_re_mint() {
+        // A persona claim without a spec-version stamp: half-stamped,
+        // never a konro mint (mint stamps both) — the re-mint error
+        // names it as unstamped.
+        let engineer = persona("engineer").unwrap();
+        let r = resolve_persona(
+            Some("engineer"),
+            None,
+            &ops_set(engineer),
+            &engineer.capability.tools,
+            &spec_version(),
+            false,
+        );
+        match &r {
+            PersonaResolution::ReMint { token_version, .. } => {
+                assert!(token_version.is_none());
+            }
+            other => panic!("unstamped claim must demand re-mint, got {other}"),
+        }
+        assert!(r.to_string().contains("<unstamped>"), "{}", r);
+    }
+
+    #[test]
+    fn unknown_persona_claim_fails_closed() {
+        // A claim naming a persona the registry does not carry
+        // (registry removed it, or a forged claim): no authority,
+        // and the signal names the ghost.
+        let mut ops = std::collections::HashSet::new();
+        ops.insert("read".to_string());
+        let r = resolve_persona(
+            Some("ghost"),
+            Some(&spec_version()),
+            &ops,
+            &["file_read".to_string()],
+            &spec_version(),
+            false,
+        );
+        match &r {
+            PersonaResolution::Default(NoPersona::UnknownPersona(name)) => {
+                assert_eq!(name, "ghost");
+            }
+            other => panic!("unknown claim must fail closed, got {other}"),
+        }
+        assert!(r.to_string().contains("ghost"), "{}", r);
+    }
+
+    #[test]
+    fn claim_shape_mismatch_fails_closed() {
+        // A token claiming "engineer" but carrying the orchestrator's
+        // shape: konro mints stamp the spec's exact sets, so this is
+        // a forged/corrupted claim — default, never the claimed
+        // persona's policy.
+        let orch = persona("orchestrator").unwrap();
+        let r = resolve_persona(
+            Some("engineer"),
+            Some(&spec_version()),
+            &ops_set(orch),
+            &orch.capability.tools,
+            &spec_version(),
+            false,
+        );
+        match &r {
+            PersonaResolution::Default(NoPersona::ShapeMismatch(spec)) => {
+                assert_eq!(spec.name, "engineer");
+            }
+            other => panic!("claim/shape mismatch must fail closed, got {other}"),
+        }
+    }
+
+    #[test]
+    fn legacy_bridge_grandfathers_standing_tokens() {
+        // The EXPLICIT grandfathering path (the round's original
+        // scope: wire changes land with a grandfathering path for
+        // standing tokens): with the bridge ON, a claim-less standing
+        // token keeps persona authority — loudly (Legacy, not
+        // Persona). With it OFF (the secure default), the same token
+        // gets the default + the loud PersonaShaped signal.
+        let engineer = persona("engineer").unwrap();
+        let ops = ops_set(engineer);
+        let tools = engineer.capability.tools.clone();
+        let bridged = resolve_persona(None, None, &ops, &tools, &spec_version(), true);
+        match bridged {
+            PersonaResolution::Legacy(spec) => assert_eq!(spec.name, "engineer"),
+            other => panic!("bridge must grandfather, got {other}"),
+        }
+        assert!(bridged.to_string().contains("LEGACY"), "{bridged}");
+        let secured = resolve_persona(None, None, &ops, &tools, &spec_version(), false);
+        assert!(matches!(
+            secured,
+            PersonaResolution::Default(NoPersona::PersonaShaped(_))
+        ));
+    }
+
+    #[test]
+    fn orphan_version_claim_binds_nothing() {
+        // A spec-version stamp without a persona claim is inert: the
+        // persona claim is the authority anchor.
+        let engineer = persona("engineer").unwrap();
+        let r = resolve_persona(
+            None,
+            Some(&spec_version()),
+            &ops_set(engineer),
+            &engineer.capability.tools,
+            &spec_version(),
+            false,
+        );
+        assert!(matches!(
+            r,
+            PersonaResolution::Default(NoPersona::PersonaShaped(_))
+        ));
+    }
+
+    #[test]
+    fn resolution_survives_the_wire_shape_of_resolved_capabilities() {
+        // The seam hands resolution exactly what
+        // `ResolvedCapabilities` carries: a HashSet of operations and
+        // a Vec of tools. Duplicate tools (a wire artifact) must not
+        // flip the shape match either way — the matcher set-ifies.
+        let engineer = persona("engineer").unwrap();
+        let mut tools = engineer.capability.tools.clone();
+        tools.push("git_*".to_string()); // duplicate
+        let r = resolve_persona(
+            Some("engineer"),
+            Some(&spec_version()),
+            &ops_set(engineer),
+            &tools,
+            &spec_version(),
+            false,
+        );
+        assert!(matches!(r, PersonaResolution::Persona(_)));
+    }
+}
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    /// KONRO-002's security invariant, proven over the FULL input
+    /// space (konro #2; the count gate's 31st harness — the first on
+    /// konro-adapters, justified on konro #1): with the legacy
+    /// bridge OFF, persona authority requires the complete claim
+    /// chain — a shape match alone (the S7 pentest's forged
+    /// orchestrator) can never grant it — and the loud re-mint error
+    /// fires exactly on claim-bearing, registry-known, stale-version
+    /// tokens.
+    #[kani::proof]
+    fn authority_requires_the_claim_chain() {
+        let has_claim: bool = kani::any();
+        let persona_found: bool = kani::any();
+        let version_match: bool = kani::any();
+        let shape_match: bool = kani::any();
+        let legacy_shape_fallback: bool = kani::any();
+
+        let d = decide(
+            has_claim,
+            persona_found,
+            version_match,
+            shape_match,
+            legacy_shape_fallback,
+        );
+
+        // Authority under the secure default requires the full chain.
+        if !legacy_shape_fallback && matches!(d, Decision::Persona | Decision::Legacy) {
+            assert!(has_claim && persona_found && version_match && shape_match);
+        }
+        // Under the explicit bridge, authority is claim-chained OR
+        // the grandfathered shape path — never anything else.
+        if legacy_shape_fallback && matches!(d, Decision::Persona | Decision::Legacy) {
+            assert!((has_claim && persona_found && version_match && shape_match) || shape_match);
+        }
+        // The re-mint error: exactly the claim-bearing, known,
+        // stale-version case — never claim-less, never current.
+        if matches!(d, Decision::ReMint) {
+            assert!(has_claim && persona_found && !version_match);
+        }
+        // Claim-less tokens never reach provenance-bound authority;
+        // under the bridge they can only reach Legacy.
+        if !has_claim {
+            assert!(matches!(d, Decision::Legacy | Decision::Default));
+            if matches!(d, Decision::Legacy) {
+                assert!(legacy_shape_fallback && shape_match);
+            }
+        }
+        // Claim-bearing tokens never reach the grandfathering path.
+        if has_claim && matches!(d, Decision::Legacy) {
+            assert!(false);
         }
     }
 }

@@ -107,11 +107,18 @@ jobs:
         # stays on the fishtank battery (memory-capped, per org
         # policy); bump the number ONLY with a recorded justification
         # on konro #1.
+        # 31 (2026-12-30, KONRO-002 / konro #2): +1 on
+        # konro-adapters — the persona-resolution decision core
+        # (`personas::kani_proofs::authority_requires_the_claim_chain`),
+        # proven over the full input space: authority requires the
+        # claim chain; a shape match alone never grants it (the S7
+        # pentest's forged-orchestrator row). Justification recorded
+        # on konro #1 with the round roll-up.
         run: |
           COUNT=$(grep -rn '#\[kani::proof\]' --include='*.rs' . \
             --exclude-dir='.claude' --exclude-dir='target' | wc -l)
           echo "Kani harnesses found: $COUNT"
-          if [ "$COUNT" -ne 30 ]; then
-            echo "::error::Kani harness count drifted from 30 (found $COUNT)"
+          if [ "$COUNT" -ne 31 ]; then
+            echo "::error::Kani harness count drifted from 31 (found $COUNT)"
             exit 1
           fi
