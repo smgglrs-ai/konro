@@ -1,5 +1,35 @@
 # konro — status
 
+## 2026-12-30 — the S2 ruling executed + the rename's konro legs (konro #1, noren #4)
+
+**The owner's ruling (2026-12-30), verbatim: "Personas are like
+agent definition in OpenCode. Konro should always have it with no
+persona used by default (vanilla model)."** Executed as two
+dispositions recorded in docs/graduation/step3-flip-plan.md's S2
+sections:
+
+- **S2-cognitive = KEEP + VANILLA DEFAULT**: konro-cognitive stays a
+  required dependency everywhere (NOT feature-gated — the
+  agent-definition substrate is always present); the DEFAULT
+  configuration uses no persona. konro-cognitive's code was already
+  the right shape (assemble fails closed on unknown personas,
+  test-pinned); the ruling is recorded in its crate docs. The
+  gateway-side implementation (the persona seam, fail-closed
+  opt-in) landed on noren main.
+- **S2-model-runtime/model-server = SUBSTRATE + EXPLICIT-ONLY
+  EMBEDDED**: both crates stay required; the embedded runtime is
+  explicit-only (auto_runtime drops its fallback; the run CLI's
+  --no-embedded opt-out inverted to --embedded opt-in) — noren main.
+
+The full-rename round's konro legs (noren #4's ledger): the agent's
+env contract migrates — NOREN_ENDPOINT canonical with NAVRA_ENDPOINT
+grandfathered (standing pod templates); the warm-pool sandbox header
+sends BOTH X-Noren-Sandbox (canonical) and X-Navra-Sandbox (legacy)
+for the transition era; the container smoke test follows the
+canonical env name. Battery: workspace **644/0**, fmt + clippy
+`-D warnings` clean, Kani drift count **30 exact**; CI green
+required on the pushed tip.
+
 ## 2026-12-30 — konro main follows the noren rename: the git-dep re-point (noren #4)
 
 konro's five noren git dependencies renamed navra-* → noren-* (auth,

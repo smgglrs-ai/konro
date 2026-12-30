@@ -73,7 +73,7 @@ The graduation sequence (per the org's decision, 2026-12-24):
 |---|---|
 | `konro-agent` | the agent SDK + standalone binary (from navra-agent) |
 | `konro-flow` | the declarative multi-agent flow engine (from navra-flow) |
-| `konro-cognitive` | the persona/directive loader + prompt weaver (from navra-cognitive — forced by agent+flow's non-optional dependency) |
+| `konro-cognitive` | the persona/directive loader + prompt weaver (from navra-cognitive — forced by agent+flow's non-optional dependency). The S2 ruling (2026-12-30): personas are the OpenCode-analogy agent-definition substrate — always present, used only when explicitly configured (the vanilla model by default) |
 | `konro-adapters` | the lease providers, the gh-issues board, personas-as-capability-sets (built here in spirit, born in noren) |
 
 Dependency direction: konro depends on noren (git) for `noren-auth`,
