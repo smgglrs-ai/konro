@@ -1,5 +1,60 @@
 # konro — status
 
+## 2026-12-30 — the toolchain-alignment wave-in: konro's floating stable pinned to the org floor (org #9)
+
+The owner's 2026-12-30 ruling ("align on most recent stable across
+the org"; the floor is rustc 1.101.0, `4fe83d837` 2026-12-22) executed
+on konro (`c10e2fd`, one alignment-class commit). The round's named
+hazard — `rust-toolchain.toml`'s floating `channel = "stable"`,
+resolving to whatever the host's rustup holds — is pinned to `1.101.0`
+(components kept). Plumb-proof: from the repo root the rustup shim
+resolves 1.101.0; from a non-repo dir the host default (a stale 1.99.1
+here) — the file is the selector, the float is dead.
+
+**The pin's true blast radius (log-evidenced):** the Dockerfile
+builders are rustup-carrying images and `COPY . .` ships the toolchain
+file into the build, where the shims honor it — both agent images have
+been compiling under FLOATING STABLE all along, the Dockerfiles' 1.96
+pins notwithstanding (run 52745867603 on `b438fcd`: both builders
+auto-installed stable = 1.101.0 — `rust:1.96-bookworm` at `rustup
+target add`, agent-full's cargo shim after rustup-init's 1.96
+default). The pin hardens the shipped images' compiler from
+floating-stable to exactly-1.101.0: zero-behavior-change today (the
+last image already compiled under 1.101.0), reproducible forever
+after. The 1.96 builder bases stay — they pin rustup + musl-tools +
+the link env, not the effective compile; refreshing them is a
+base-image round with the full Container gates, not a pin edit.
+
+**The recorded exception (fail closed, not forced):** ci.yml
+Check/Build gate under Fedora 44's dnf-packaged rust — the
+distro-toolchain class carried from noren's ci.yml. Fedora's cargo
+has no rustup shim (it ignores rust-toolchain.toml — the same class
+as the laptop quirk) and dnf cannot offer 1.101.0 (F44 froze at the
+1.100 class); putting CI on the floor means a rustup-in-container
+install — its own round, not a pin edit. Recorded in-file at both
+steps; the pin governs rustup hosts.
+
+**Zero version churn** (the round's hard constraint): no tag, no
+manifest/dependency/lock change, `rust-version = "1.98"` (the
+consumer MSRV) untouched — the ruling pins the build toolchain, not
+the MSRV. No model-hub dependency in konro's manifests or lock
+(re-verified this round: zero matches across manifests + the
+541-package lock) — the ruling's v0.1.3 adoption does not apply
+here. The Kani surface is the grep-based drift gate only (31, exact
+— replicated locally with CI's own command).
+
+**Battery under 1.101.0** (rustup shim — plain PATH cargo is Fedora
+1.100.0 and ignores the file): fmt --check clean; clippy --workspace
+--all-targets `-D warnings` clean; `cargo test --workspace` **665/0**
+(5 ignored) — the KONRO-002 post-mint class, zero drift. **CI green
+on `c10e2fd`** (run 52757032989): Check / Build / cargo-deny /
+kani-drift all success; Container not triggered by design (the paths
+filter excludes this diff) — the published images remain the
+`b438fcd` builds, already compiled under 1.101.0.
+
+Cross-ref: org #9 (the wave-in comment + the ruling), konro #1 (the
+arc bus note).
+
 ## 2026-12-30 — KONRO-002: the mint round — provenance-bound persona authority (konro #2, #4)
 
 The S7 pentest measured this debt EXPLOITABLE-as-scoped (konro #2 /
