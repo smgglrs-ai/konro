@@ -553,8 +553,11 @@ pub fn persona_for_capabilities(
 /// `build_delegated_payload` intersects with the parent — operations
 /// and tools must be covered by the parent's grants, the ring may only
 /// widen, the expiry is capped at the parent's, paths are inherited,
-/// credentials are dropped. An insufficient parent is an error
-/// (fail closed), never a silent narrowing.
+/// credentials are dropped. The parent's audience binding and
+/// on-behalf-of identity are CARRIED (NAVRA-177 / D4, noren #16
+/// item 6): a delegated child links the parent's real nonce, extends
+/// the act chain, and never launders a binding away. An insufficient
+/// parent is an error (fail closed), never a silent narrowing.
 ///
 /// KONRO-002: the mint STAMPS the provenance claims — `persona`
 /// (which persona) and `spec_version` (the registry content hash at
@@ -597,6 +600,10 @@ pub fn mint_persona_token(
 /// Validate that a minted persona token is a legal attenuation of its
 /// root (thin wrapper over noren-auth's `validate_delegation`, here so
 /// dispatch sites check it without importing the capability module).
+/// Enforces the NAVRA-177 / D4 carry laws through the underlying
+/// validator: a child that drops or rebinds its parent's audience, or
+/// drops its parent's on-behalf-of identity, is a laundering attempt
+/// and fails closed.
 pub fn validate_persona_delegation(
     root: &CapabilityPayload,
     child: &CapabilityPayload,
@@ -1365,6 +1372,86 @@ mod tests {
         )
         .unwrap();
         assert!(child.exp <= root.exp, "child cannot outlive parent");
+    }
+
+    #[test]
+    fn delegated_mint_carries_the_parents_bindings() {
+        // NAVRA-177 / D4 (noren #16 item 6): konro_dispatch feeds a
+        // provenance-bearing parent into this mint — the child must
+        // CARRY the parent's audience binding and on-behalf-of
+        // identity, link the parent's REAL nonce, and extend the act
+        // chain (never launder a binding away, never reset the depth
+        // counter). noren's konro_dispatch rows prove the seam from
+        // the server side; this row pins it on konro's own surface,
+        // where a noren-auth carry regression would otherwise hide
+        // behind a green konro battery.
+        let signer = Ed25519Signer::generate();
+        let mut root = sufficient_root(&signer);
+        root.aud = Some("https://noren.example.com".to_string());
+        root.obo = Some(noren_auth::auth::capability::OboIdentity {
+            sub: "human@example.com".to_string(),
+            iss: "https://idp.example.com".to_string(),
+            auth_time: None,
+        });
+        let child = mint_persona_token(
+            persona("engineer").unwrap(),
+            &signer,
+            "did:persona:engineer",
+            Duration::from_secs(3600),
+            Some(&root),
+        )
+        .unwrap();
+        assert_eq!(child.aud.as_deref(), Some("https://noren.example.com"));
+        assert_eq!(child.obo, root.obo, "the on-behalf-of identity carries");
+        assert_eq!(child.parent, Some(root.nonce), "the real parent nonce");
+        assert_eq!(
+            child.act_chain.len(),
+            root.act_chain.len() + 1,
+            "the chain extends by the hop"
+        );
+        assert!(validate_persona_delegation(&root, &child).is_ok());
+    }
+
+    #[test]
+    fn validate_persona_delegation_rejects_binding_laundering() {
+        // NAVRA-177 / D4: a child that DROPS its parent's audience or
+        // on-behalf-of identity launders the token out of its
+        // bindings; a child REBOUND to a different server is a scope
+        // transition. The wrapper must reject all three. Each mutated
+        // child keeps everything else legal (parent link, ring,
+        // expiry, grants), so the error isolates the carry law — the
+        // drops are the only mutation.
+        let signer = Ed25519Signer::generate();
+        let mut root = sufficient_root(&signer);
+        root.aud = Some("https://noren.example.com".to_string());
+        root.obo = Some(noren_auth::auth::capability::OboIdentity {
+            sub: "human@example.com".to_string(),
+            iss: "https://idp.example.com".to_string(),
+            auth_time: None,
+        });
+        let child = mint_persona_token(
+            persona("engineer").unwrap(),
+            &signer,
+            "did:persona:engineer",
+            Duration::from_secs(3600),
+            Some(&root),
+        )
+        .unwrap();
+
+        let mut aud_drop = child.clone();
+        aud_drop.aud = None;
+        let err = validate_persona_delegation(&root, &aud_drop).unwrap_err();
+        assert!(err.to_string().contains("audience drop"), "got: {err}");
+
+        let mut aud_rebind = child.clone();
+        aud_rebind.aud = Some("https://other.example.com".to_string());
+        let err = validate_persona_delegation(&root, &aud_rebind).unwrap_err();
+        assert!(err.to_string().contains("audience mismatch"), "got: {err}");
+
+        let mut obo_drop = child.clone();
+        obo_drop.obo = None;
+        let err = validate_persona_delegation(&root, &obo_drop).unwrap_err();
+        assert!(err.to_string().contains("obo drop"), "got: {err}");
     }
 
     #[test]
