@@ -1,5 +1,60 @@
 # konro — status
 
+## 2026-12-30 — the manifest-lint debt cleared: the cargo 1.100/1.101 manifest lints silenced per their own suggestions
+
+Minutes-class debt round, konro half only. The manifest-lint
+noise class the KONRO-002-era records observed on both trees
+(noren's status log noted it: redundant homepage, `publish` in
+`workspace.package`) is cleared here on konro; the noren half
+(navra-protocol's redundant homepage, the unused-dep warnings in
+navra-auth/model/runtime, noren's workspace `publish`) stays for
+noren's next round — held, not skipped.
+
+**The findings (5, reproduced at the `4b2306d` baseline under
+BOTH toolchains — 1.101.0 via the rustup shim and Fedora's
+1.100.0, the ci.yml Check toolchain; the lint class is not
+pin-gated):** one `cargo::unused_workspace_package_fields` —
+`publish = false` in `[workspace.package]` is unused because every
+member manifest declares its own `publish = false`; three
+`cargo::redundant_homepage` — konro-cognitive, konro-agent,
+konro-flow inherit `homepage` = `repository` = the repo URL
+(konro-adapters carries neither field and was already clean).
+
+**The fix, per each lint's own suggestion:** the workspace
+`publish` field removed (the never-published rule lives in each
+member manifest — unchanged); `package.homepage` removed from the
+three members AND from `[workspace.package]` — dropping it from
+the members alone would orphan the workspace field and mint a
+fresh unused-field warning. Zero semantic change: metadata only,
+`publish = false` still governs per-crate, binstall's `{ repo }`
+template untouched (`repository` stays, three inheritors),
+Cargo.lock byte-identical, zero version churn.
+
+**Verification rigor (why the clean run is not vacuous):** cargo
+re-emits manifest lints on every invocation including
+fully-cached ones — proven on a throwaway baseline worktree
+(cached re-run re-emits all 5) — so cached-silence is conclusive.
+Post-fix: **zero manifest warnings under 1.101.0 AND Fedora
+1.100.0** (full workspace check, both).
+
+**Battery under 1.101.0:** fmt --check clean; clippy
+--workspace --all-targets `-D warnings` zero warnings; `cargo
+test --workspace` **665/0 (5 ignored)** — exact match to the
+KONRO-002 post-mint baseline, zero drift; Kani drift gate **31**
+(CI's own grep, replicated); cargo-deny **advisories/bans/
+licenses/sources all ok**; `cargo doc --no-deps` green.
+
+**CI green on `b5c4d28`** (run 52760175880: Check / cargo-deny /
+Build / kani-drift all success — Check's own `cargo test` ran
+under the Fedora 1.100 toolchain, zero manifest noise) and
+**Container green on `b5c4d28`** (run 52760175634: both agent
+images — size, shell-less, static, smoke, Trivy all pass; the
+diff triggers it by the manifest paths filter).
+
+Cross-ref: konro #1 (the bus note), konro #2 (the close whose
+battery observed the class), org #9 (the pin that made 1.101 the
+local gate toolchain).
+
 ## 2026-12-30 — the toolchain-alignment wave-in: konro's floating stable pinned to the org floor (org #9)
 
 The owner's 2026-12-30 ruling ("align on most recent stable across
