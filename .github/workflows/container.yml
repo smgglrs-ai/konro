@@ -145,12 +145,13 @@ jobs:
 
       - name: Smoke test
         if: matrix.verify && matrix.image == 'konro-agent'
-        # The agent's env-var contract is deliberately UNCHANGED by the
-        # move (NOREN_* env names are the runtime interface; renaming
-        # them is a behavior change, out of scope for the graduation).
+        # navra→noren migration (2026-12-30): NOREN_ENDPOINT is the
+        # canonical gateway env; the legacy NAVRA_ENDPOINT is still
+        # read (grandfathered pod templates). With neither set the
+        # agent must fail closed naming the canonical variable.
         run: |
           OUTPUT=$(docker run --rm "${VERIFY_TAG}" 2>&1 || true)
-          if echo "$OUTPUT" | grep -q "NAVRA_ENDPOINT"; then
+          if echo "$OUTPUT" | grep -q "NOREN_ENDPOINT"; then
             echo "Smoke test passed — agent reports missing env var"
           else
             echo "::error::Unexpected output: $OUTPUT"

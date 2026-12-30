@@ -7,7 +7,7 @@
 //!
 //! | Variable | Required | Description |
 //! |---|---|---|
-//! | `NAVRA_ENDPOINT` | yes | Gateway MCP URL |
+//! | `NOREN_ENDPOINT` | yes | Gateway MCP URL (`NAVRA_ENDPOINT` accepted as the legacy alias — the navra→noren migration) |
 //! | `NOREN_TOKEN` | no | Scoped capability token |
 //! | `NOREN_MODEL_ENDPOINT` | yes | Model server URL (e.g. `http://model-server:8080/v1`) |
 //! | `NOREN_MODEL_NAME` | no* | Model name (e.g. `nemotron-omni`) |
@@ -19,16 +19,17 @@
 //!
 //! *Poll mode: when `NOREN_TASK` is not set, the agent polls
 //! `GET /api/agent/task` on the gateway (derived from
-//! `NAVRA_ENDPOINT`) with its token until a task is assigned, then
+//! `NOREN_ENDPOINT`) with its token until a task is assigned, then
 //! runs it and publishes the result to `POST /api/agent/result`.
 //! This is how warm-pool Sandboxes receive per-spawn tasks without
 //! per-spawn env, and how tasks are redelivered after a pod
 //! restart. In poll mode the task, model name, persona, and
 //! iteration cap come from the task spec; env values (if set) take
 //! precedence. When `NOREN_SANDBOX_NAME` is set (downward API in
-//! the warm-pool SandboxTemplate), it is sent as `X-Navra-Sandbox`
-//! so the gateway can route warm-pool adoption to the right
-//! teammate and mint a fresh token.
+//! the warm-pool SandboxTemplate), it is sent as `X-Noren-Sandbox`
+//! (plus the legacy `X-Navra-Sandbox` for pre-rename gateways) so
+//! the gateway can route warm-pool adoption to the right teammate
+//! and mint a fresh token.
 
 use std::env;
 use std::path::Path;
@@ -82,7 +83,8 @@ fn api_url(endpoint: &str, path: &str) -> String {
 /// registered at the gateway yet). Auth failures are fatal.
 ///
 /// When `NOREN_SANDBOX_NAME` is set (downward API in the warm-pool
-/// SandboxTemplate), it is sent as the `X-Navra-Sandbox` header so
+/// SandboxTemplate), it is sent as the `X-Noren-Sandbox` header
+/// (plus the legacy `X-Navra-Sandbox` for pre-rename gateways) so
 /// the gateway can map this pod to the teammate registered for the
 /// adopted sandbox and mint a fresh token (warm-pool adoption).
 async fn fetch_task_spec(endpoint: &str, token: Option<&str>) -> Result<TaskSpec, String> {
@@ -103,6 +105,11 @@ async fn fetch_task_spec(endpoint: &str, token: Option<&str>) -> Result<TaskSpec
             req = req.bearer_auth(t);
         }
         if let Some(ref s) = sandbox_name {
+            // Canonical X-Noren-Sandbox + the legacy X-Navra-Sandbox
+            // (navra→noren transition: pre-rename gateways read only
+            // the legacy name; drop it when no pre-rename gateway
+            // remains in any fleet).
+            req = req.header("x-noren-sandbox", s);
             req = req.header("x-navra-sandbox", s);
         }
         let resp = req
@@ -180,7 +187,9 @@ async fn main() -> ExitCode {
 }
 
 async fn run() -> Result<(), String> {
-    let endpoint = required_env("NAVRA_ENDPOINT")?;
+    // navra→noren migration: NOREN_ENDPOINT canonical, the legacy
+    // NAVRA_ENDPOINT still honored (standing pod templates set it).
+    let endpoint = required_env("NOREN_ENDPOINT").or_else(|_| required_env("NAVRA_ENDPOINT"))?;
     let model_endpoint = required_env("NOREN_MODEL_ENDPOINT")?;
     let token = env::var("NOREN_TOKEN").ok();
 

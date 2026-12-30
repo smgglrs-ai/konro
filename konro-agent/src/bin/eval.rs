@@ -31,7 +31,9 @@ struct EvalConfig {
 
 impl EvalConfig {
     fn from_env() -> Self {
-        let endpoint = std::env::var("NAVRA_ENDPOINT")
+        // navra→noren: NOREN_ENDPOINT canonical, legacy accepted.
+        let endpoint = std::env::var("NOREN_ENDPOINT")
+            .or_else(|_| std::env::var("NAVRA_ENDPOINT"))
             .unwrap_or_else(|_| "http://localhost:9315/mcp".to_string());
         let flow_name = std::env::var("NOREN_FLOW").unwrap_or_else(|_| "review-lite".to_string());
         let output_dir = PathBuf::from(

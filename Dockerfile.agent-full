@@ -5,7 +5,7 @@
 #
 # Build:   podman build -f Dockerfile.agent-full -t konro-agent-full:latest .
 # Run:     podman run --rm --network=slirp4netns:allow_host_loopback=true \
-#            -e NAVRA_ENDPOINT=http://10.0.2.2:9400/mcp \
+#            -e NOREN_ENDPOINT=http://10.0.2.2:9400/mcp \
 #            -e NOREN_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
 #            -e NOREN_MODEL_NAME=nemotron-omni \
 #            -e NOREN_TASK="Review the project" \
