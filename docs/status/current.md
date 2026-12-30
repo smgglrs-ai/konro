@@ -1,5 +1,54 @@
 # konro — status
 
+## 2026-12-30 — S7: the agentic pentest against the shrunk tree (konro #1)
+
+**The round.** The owner's 2026-12-29 ruling ("the pentest proceeds
+as the AGENTIC ROUND post-shrink") executed against noren `ef08088b`
++ konro `2963d07`: a dev-mode target on fishtank (fishtank-cpu
+claim), vanilla default, plus gated arms per attack class (a
+shared-namespace upstream for the symlink control; a
+konro-module + exec-seam arm with a pentest-controlled root key
+for the KONRO-002 measurement; the konro-agent binary at the tip
+for the NAVRA_ENDPOINT test). 60+ live attack cases; findings
+recorded, no drive-by fixes. The full record — the surface
+enumeration, the eight batteries, the graded findings — is the
+roll-up comment on konro #1.
+
+**The KONRO-002 measurement (konro #2 carries the full record).**
+The orchestrator-shape forgery is live-EXPLOITABLE: a root-signed
+token minted OUTSIDE the persona mint path, carrying the exact
+orchestrator ops+tools union, passed the destructive-git shell
+gate that denied a plain token (`git reset --hard HEAD~1` → past
+the gate, vs "blocked by policy" for the non-persona shape). The
+spec-version stamp is confirmed absent everywhere (structural);
+the shape-mismatch fall-back is confirmed silent (no error, no
+audit). Queue position CONFIRMED (priority high, 1-2d as scoped)
+— the pentest upgraded the evidence from theoretical to
+demonstrated, not the priority: the exploit precondition (a
+root-signed token) keeps it out of the walk-up band. The
+acceptance criterion "shape-forged orchestrator token gets the
+default policy" is today's live INVERSE — the pentest pins the
+defect the mint round closes.
+
+**konro-side finding filed: #4** (NAVRA_ENDPOINT/NOREN_ENDPOINT
+honored verbatim by konro-agent — live-proven token exfil to a
+hostile env-named endpoint; the token doubles as the model API
+key). Fix class: startup validation + a loud warning when the
+legacy name is the source + decoupling the gateway token from the
+model key.
+
+**The noren-side ledger** (issues #11-#16 there, all repro'd
+live): two HIGH (multi-path tool args invisible to the path ACL;
+bundle meta.name traversal on agent install), four MEDIUM
+(containerized-upstream ACL degradation; the /api multi-agent
+boundary; legacy navra-file adoption; the KONRO-002 class), plus
+the hardening ledger. The deny-wins core, the persona fail-closed
+arms, and the dev-mode posture all held under direct assault —
+the positive findings are recorded with their live evidence.
+
+**Next-decision:** F1/F2 fix rounds first (noren), KONRO-002
+mint round as planned, konro #4 rides the next konro-agent round.
+
 ## 2026-12-30 — the S2 ruling executed + the rename's konro legs (konro #1, noren #4)
 
 **The owner's ruling (2026-12-30), verbatim: "Personas are like
