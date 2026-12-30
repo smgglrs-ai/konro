@@ -1,5 +1,93 @@
 # konro — status
 
+## 2026-12-30 — KONRO-002: the mint round — provenance-bound persona authority (konro #2, #4)
+
+The S7 pentest measured this debt EXPLOITABLE-as-scoped (konro #2 /
+F4: the persona-exact shape forged past the destructive-git shell
+gate, live-proven). This round closes it per the step-3 design's
+D2/D3, across both trees — the acceptance criteria on the issue are
+all three met, test-pinned, and the pentest's exploit REPLAYED
+against the fixed tree no longer reproduces.
+
+**konro-adapters** (`4115b36` → `b438fcd`): `spec_version_for` /
+`spec_version` — the registry content hash (D2: the version IS a
+SHA-256 of the canonicalized spec set; every authority-relevant
+field moves the hash, pinned per-axis). `resolve_persona` (D3) —
+authority binds on the mint-stamped claims (persona + spec version),
+the shape is a cross-check, never the authority; the pentest's
+forged orchestrator resolves to the caller's DEFAULT policy with the
+loud `PersonaShaped` signal; a stale spec version is the
+re-mint-naming `ReMint` error (the b5da5f5c silent-demotion class,
+closed); `persona_for_capabilities` survives only as the explicit,
+opt-in legacy bridge (default OFF) — the grandfathering path for
+standing pre-claim tokens. `mint_persona_token` stamps both claims
+post-mint, both paths; children of persona parents get FRESH claims,
+never inherited (noren-auth's builders construct `None` — pinned by
+test there — so config agents, free-form `cap_delegate`, and
+standalone minters yield claim-less tokens by construction).
+
+**konro-agent** (`4b54044`, konro #4 / S7 F8): the endpoint env
+contract validated at startup (https always; plaintext http only for
+private-class hosts or the explicit `NOREN_ENDPOINT_ALLOW_INSECURE_
+HTTP=1` opt-in; other schemes refused); the legacy `NAVRA_ENDPOINT`
+source warns loudly; `NOREN_MODEL_TOKEN` (empty default) decouples
+the model API key — the gateway token reaches the model endpoint
+only at same-origin (the /v1-proxy pipeline), a foreign model
+endpoint gets no key. The README env table migrates to the canonical
+name and documents the trusted-input contract.
+
+**noren legs** (`16b70dc6`, `87e9f340`): `CapabilityPayload` +
+`ResolvedCapabilities` gain `persona` + `spec_version`
+(serde-default, skip-if-none; wire back-compat pinned BOTH
+directions by a legacy-reader mirror test); `ShellGate::policy_for`
+binds on the claims — the shape lookup is deleted from the
+resolution path; the loud warns fire for persona-shaped claim-less
+callers (the FORGERY signal), ghost claims, claim/shape mismatches,
+and the re-mint case.
+
+**The Kani gate: 30 → 31** — the first harness on konro-adapters:
+the resolution decision core proven over the full input space
+(authority requires the claim chain; a shape match alone never
+grants it; the re-mint error fires exactly on
+claim-bearing/known/stale). Proof RUN on the fishtank battery:
+VERIFICATION SUCCESSFUL (16.7s, 3.1G, memory-capped). Gate bumped
+with the justification on konro #1.
+
+**The replay (the tripwire, fishtank, against noren `87e9f340` +
+konro `b438fcd`):** the pentest's exact scenario — root key
+controlled, plain / forged-orchestrator / legit-orchestrator tokens,
+exec_run `git reset --hard HEAD~1` through the live gateway:
+
+```
+PASS  plain:  blocked by policy (the org default — unchanged)
+PASS  forged: BLOCKED BY POLICY — the exploit no longer reproduces (KONRO-002 closes F4)
+PASS  legit:  past the gate — persona authority intact (no over-block)
+```
+
+plus the live warn from the gateway log for the forged call:
+"persona authority withheld — claim-less token with the exact
+orchestrator shape — a standing pre-claim token or a shape FORGERY
+(S7 F4)". The pentest's class (c) — "no error, no audit line, no
+mismatch signal" — is closed with it.
+
+**Battery.** konro: workspace **665/0** (89 in konro-adapters), fmt
++ clippy `-D warnings` clean, Kani drift gate **31**, deny green,
+CI green on `b438fcd` (Container green on `588db95`, running on
+`b438fcd`). noren (fishtank, fishtank-cpu claim, memory-capped):
+workspace green, noren-auth **516/0** + 3 interop, server serialized
+**units 491/0** (484 baseline + 7 exec rows — exact arithmetic), e2e
+**7/0**, adversarial **40/0**, ifc **2/0**, openshell **7/0**, fmt +
+clippy clean, **Kani drift HOLDS (134 = 102 stay / 32 gated)**, deny
+green. noren CI green on the landed tips (Check); Container red on
+the noren-server Trivy scan ONLY — the pre-existing image-CVE class
+(noren #10, red on every main push since 2026-12-25; the F1/F2 tips
+carry it identically).
+
+Cross-refs: konro #2 (the roll-up + the acceptance rows), konro #1
+(the Kani-gate justification + the arc record), konro #4 (the
+rider), noren #16 (the NAVRA-177-family note), the S7 roll-up (the
+exploit this closes).
+
 ## 2026-12-30 — S7: the agentic pentest against the shrunk tree (konro #1)
 
 **The round.** The owner's 2026-12-29 ruling ("the pentest proceeds
