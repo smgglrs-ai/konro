@@ -2531,7 +2531,7 @@ dependencies = [
 [[package]]
 name = "noren-auth"
 version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "async-trait",
  "axum",
@@ -2574,7 +2574,7 @@ dependencies = [
 [[package]]
 name = "noren-model"
 version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "futures-util",
  "ndarray",
@@ -2594,7 +2594,7 @@ dependencies = [
 [[package]]
 name = "noren-protocol"
 version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "base64 0.22.1",
  "reqwest",
@@ -2610,7 +2610,7 @@ dependencies = [
 [[package]]
 name = "noren-responses"
 version = "0.1.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "serde",
  "serde_json",
@@ -2619,7 +2619,7 @@ dependencies = [
 [[package]]
 name = "noren-safety"
 version = "0.1.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "dirs",
  "ndarray",
@@ -2637,7 +2637,7 @@ dependencies = [
 [[package]]
 name = "noren-safety-hooks"
 version = "0.5.0"
-source = "git+https://github.com/smgglrs-ai/noren?branch=main#16b70dc6d2b93172db6748393cb798bb9aab32b4"
+source = "git+https://github.com/smgglrs-ai/noren?branch=main#ad5c53a670d32e5fe201e8514828e47a62213833"
 dependencies = [
  "anyhow",
  "async-trait",
