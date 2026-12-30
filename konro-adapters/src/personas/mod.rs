@@ -1495,8 +1495,8 @@ mod tests {
         let mut edited = personas().to_vec();
         edited[1].shell_policy = None;
         assert_ne!(baseline, spec_version_for(&edited), "shell-policy removal");
-        // A content-identical copy is still the same hash.
-        assert_eq!(baseline, spec_version_for(&personas().to_vec()));
+        // A content-identical pass is still the same hash.
+        assert_eq!(baseline, spec_version_for(registry()));
     }
 
     fn ops_set(spec: &PersonaSpec) -> std::collections::HashSet<String> {
