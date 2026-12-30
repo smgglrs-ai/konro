@@ -1,5 +1,81 @@
 # konro — status
 
+## 2026-12-30 — the NAVRA-177 follow-up: the lock re-pointed to noren's landed tip, the D4 carry pinned on konro's own surface
+
+The NAVRA-177 close's recorded follow-up (noren `#16`, final
+comment: "The konro lock re-point is konro's next round, not this
+one's"), executed. Two commits: `2145f9c` (the lock) + `d388d14`
+(the consumption rows).
+
+**The re-point (`2145f9c`).** konro's workspace lock pinned the
+pre-round noren rev (`16b70dc6`, the KONRO-002 mint pin); noren's
+own battery had proven konro-adapters against the new semantics
+via its workspace patch, and this round makes konro's own tree
+consume them. `cargo update -p noren-auth` moved the six noren
+git packages (auth/model/protocol/responses/safety/safety-hooks)
+`16b70dc6` → `ad5c53a6` — noren's landed main tip. The lock diff
+is EXACTLY the six source lines: zero version churn, 181 deps
+unchanged (the lock-seeding mechanic held — never re-resolved
+from blank, per the standing rule in docs/graduation/
+step3-flip-plan.md). Span-wise the re-point carries BOTH noren
+rounds since the last pin: the F3/F5/F6 close (per-caller `/api`
+surface, DirectTransport identity wiring, legacy navra-file
+adoption — noren `#13`/`#14`/`#15`) and the NAVRA-177 remainder
+(revocation wired fail-closed, strict audience + issuer binding,
+the provenance-carrying `ResolvedCapabilities` with faithful
+delegation reconstruction — noren `#16` item 6, the D4/D5 carry
+laws).
+
+**The consumption audit (the judgment the mandate asked for).**
+No CODE gap: konro-adapters' delegated mint goes through
+noren-auth's `build_delegated_payload`, which carries the
+parent's `aud` + `obo`, links the real parent nonce, and extends
+the act chain (the builder contract predates the round), and
+`validate_persona_delegation` is a thin wrapper over
+`validate_delegation` — the new D4 carry laws (aud/obo drop
+rejected, aud rebind rejected) enforce through konro's surface
+with zero call-site change; `resolve_persona` binds authority on
+the mint-stamped claims (KONRO-002), orthogonal to the new
+provenance fields. konro-agent/konro-flow consume only identity
++ ifc surfaces — unchanged. The GAP was konro's own rows: noren's
+konro_dispatch rows prove the seam from the server side, but a
+noren-auth carry regression would have hidden behind a green
+konro battery.
+
+**The rows (`d388d14`).** Two, in the delegation block's house
+style: `delegated_mint_carries_the_parents_bindings` (an
+aud+obo-bearing parent mints a child that carries both, links
+the real nonce, extends the chain, passes the wrapper) and
+`validate_persona_delegation_rejects_binding_laundering` (aud
+drop / aud rebind / obo drop each fail closed — the drops are
+the only mutation, so the error isolates the carry law).
+Non-vacuity proven the fail-closed way, empirically at the OLD
+pin before restoring `ad5c53a6` (the lock byte-identical after):
+the laundering row FAILED at `16b70dc6` — "called `unwrap_err()`
+on an `Ok` value": the aud-dropping child PASSED validation, the
+exact D4 hole the S7 pentest recorded — and passes at
+`ad5c53a6`; the carry row is green at both pins (it pins the
+pre-existing builder contract konro-side, not the round's new
+law). Doc lines on `mint_persona_token` +
+`validate_persona_delegation` make the carry and its enforcement
+explicit.
+
+**Battery (laptop, rustup 1.101.0):** fmt clean; clippy
+--workspace --all-targets `-D warnings` clean; `cargo test
+--workspace` **667/0 (5 ignored)** — the 665 KONRO-002 post-mint
+baseline + the 2 rows; konro-adapters lib **91/0**; Kani drift
+gate **31 exact** (CI's own grep, replicated; the rows are
+`#[test]`, not harnesses); cargo-deny **4/4**; `cargo doc
+--no-deps` green. **CI green on `d388d14`** (run 52779771383:
+Check / Build / cargo-deny / kani-drift all success). **Container
+green on `d388d14`** (run 52779771350: both agent images — size,
+shell-less, static, smoke, Trivy).
+
+Cross-refs: noren `#16` (the close whose follow-up this round
+executes — the close comment recorded the re-point as konro's),
+konro `#1` (the bus note), konro `#2` (the mint round whose
+surface the rows extend).
+
 ## 2026-12-30 — the manifest-lint debt cleared: the cargo 1.100/1.101 manifest lints silenced per their own suggestions
 
 Minutes-class debt round, konro half only. The manifest-lint
