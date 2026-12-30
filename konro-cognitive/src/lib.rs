@@ -5,6 +5,27 @@
 //! core directory, then assembles them into structured prompts via the
 //! Weaver. Compatible with the the original Python prototype cognitive core format.
 //!
+//! # The S2 contract (owner ruling, 2026-12-30)
+//!
+//! "Personas are like agent definition in OpenCode. Konro should
+//! always have it with no persona used by default (vanilla model)."
+//!
+//! This crate IS the always-present substrate: consumers keep it as a
+//! required dependency, and the DEFAULT configuration uses NO persona
+//! — the vanilla model. Two consequences, both load-bearing:
+//!
+//! - **Opt-in resolution**: a persona takes effect only when
+//!   explicitly requested (a config key, a request field, a CLI
+//!   flag). `assemble()` on an unknown persona fails with
+//!   [`CognitiveError::PersonaNotFound`]; consumers must surface
+//!   that failure, never silently fall back to a persona-less
+//!   prompt (fail closed — a request that names a persona is
+//!   configuration intent).
+//! - **Vanilla is a valid state**: an empty [`ForgeService`] is not
+//!   an error condition — it is the default deployment. Every named
+//!   persona is unresolvable against it, which is exactly the
+//!   fail-closed case, not a demotion.
+//!
 //! # Quick start
 //!
 //! ```rust,no_run

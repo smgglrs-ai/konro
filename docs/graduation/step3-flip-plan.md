@@ -127,6 +127,24 @@ per-crate PRs), planned cold from this section.
   integrations, not stubs) in the same phase. kv-cache transfers to
   tempura per the consolidation ruling (coordinate a tempura-round
   landing; until then it stays put — do not strand it).
+  - **S2-cognitive disposition (owner ruling, 2026-12-30): KEEP +
+    VANILLA DEFAULT.** "Personas are like agent definition in
+    OpenCode. Konro should always have it with no persona used by
+    default (vanilla model)." konro-cognitive stays a REQUIRED
+    dependency (the agent-definition substrate is always present);
+    the DEFAULT configuration uses NO persona — the gateway runs
+    the vanilla model (auth + default policy) unless a persona is
+    explicitly configured, and an explicitly requested persona that
+    cannot resolve fails closed (never a silent vanilla demotion).
+  - **S2-model-runtime/model-server disposition (same ruling's
+    spirit): SUBSTRATE + EXPLICIT-ONLY EMBEDDED.** Both crates stay
+    required dependencies (the /v1 proxy session router, the model
+    registry, hardware detection, agent-spawn model selection, the
+    OpenShell exec seam are load-bearing for kept surfaces); the
+    embedded in-process runtime becomes explicit-only — dropped
+    from `auto_runtime()`'s fallback chain and from the `run` CLI's
+    default (`--no-embedded` opt-out inverted to `--embedded`
+    opt-in). No embedded model is active unless configured.
 - **S3. benchmarks surgery:** gate the memory/rag/cognitive benches
   behind the same features; keep auth/model/core/safety-hooks
   coverage. ~0.5d.
