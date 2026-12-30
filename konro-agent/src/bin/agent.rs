@@ -186,18 +186,162 @@ async fn main() -> ExitCode {
     }
 }
 
+/// Where the gateway endpoint came from (konro #4 / S7 F8): the
+/// legacy navra-era name still works (grandfathered standing pod
+/// templates) but is warned about loudly at startup — a stale
+/// template silently steering traffic is exactly the attack surface
+/// the pentest flagged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EndpointSource {
+    /// `NOREN_ENDPOINT` (canonical).
+    Canonical,
+    /// `NAVRA_ENDPOINT` (legacy, grandfathered — warn loudly).
+    Legacy,
+}
+
+/// Resolve the gateway endpoint from the env contract (konro #4):
+/// `NOREN_ENDPOINT` canonical, `NAVRA_ENDPOINT` grandfathered; empty
+/// values count as unset (fail closed — an empty endpoint would send
+/// the bearer token to a relative URL). The missing-endpoint error
+/// names the canonical variable either way (the container smoke test
+/// pins this output). Pure over the two env values so the precedence
+/// is testable.
+fn resolve_endpoint(
+    noren_endpoint: Option<String>,
+    navra_endpoint: Option<String>,
+) -> Result<(String, EndpointSource), String> {
+    let non_empty = |v: Option<String>| v.filter(|s| !s.trim().is_empty());
+    match non_empty(noren_endpoint) {
+        Some(v) => Ok((v, EndpointSource::Canonical)),
+        None => match non_empty(navra_endpoint) {
+            Some(v) => Ok((v, EndpointSource::Legacy)),
+            None => Err(
+                "NOREN_ENDPOINT is required but not set (the legacy NAVRA_ENDPOINT is also accepted)"
+                    .to_string(),
+            ),
+        },
+    }
+}
+
+/// Is this host private-class (plaintext http acceptable without an
+/// explicit opt-in)? Loopback, RFC1918/link-local IPs, and
+/// cluster-internal DNS names (`.svc`, `.local`, `.internal`,
+/// `localhost`). Public hosts over plaintext http require
+/// `NOREN_ENDPOINT_ALLOW_INSECURE_HTTP=1` — the token would cross
+/// the internet in the clear.
+fn host_is_private(host: Option<&str>) -> bool {
+    let Some(host) = host else { return false };
+    // The url crate renders IPv6 literals bracketed ("[::1]").
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+            std::net::IpAddr::V6(v6) => {
+                v6.is_loopback() || v6.is_unicast_link_local() || v6.is_unique_local()
+            }
+        };
+    }
+    matches!(host, "localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || host.ends_with(".svc")
+}
+
+/// Validate an endpoint URL (konro #4): scheme must be https or
+/// http; plaintext http to a NON-private host needs the explicit
+/// `allow_insecure` opt-in (fail closed). Everything else — `file:`,
+/// `unix:`, `ftp:`, garbage — is refused: the endpoint receives the
+/// agent's bearer token, so a mis-pointed env value is a credential
+/// exfil, not a connectivity hiccup.
+fn validate_endpoint(url: &str, allow_insecure: bool) -> Result<(), String> {
+    let parsed = reqwest::Url::parse(url).map_err(|e| format!("invalid endpoint {url:?}: {e}"))?;
+    match parsed.scheme() {
+        "https" => Ok(()),
+        "http" => {
+            if host_is_private(parsed.host_str()) || allow_insecure {
+                Ok(())
+            } else {
+                Err(format!(
+                    "refusing plaintext http endpoint {url:?} on a non-private host — the \
+                     bearer token would cross the internet in the clear; set \
+                     NOREN_ENDPOINT_ALLOW_INSECURE_HTTP=1 to opt in (konro #4)"
+                ))
+            }
+        }
+        other => Err(format!(
+            "unsupported endpoint scheme {other:?} in {url:?} — https or http only (konro #4)"
+        )),
+    }
+}
+
+/// Do two endpoint URLs share an origin (scheme + host + port)?
+/// Paths are ignored: the gateway endpoint (`…/mcp`) and its model
+/// proxy (`…/v1`) are the same origin.
+fn same_origin(a: &str, b: &str) -> Result<bool, String> {
+    let ua = reqwest::Url::parse(a).map_err(|e| format!("invalid endpoint {a:?}: {e}"))?;
+    let ub = reqwest::Url::parse(b).map_err(|e| format!("invalid endpoint {b:?}: {e}"))?;
+    Ok(ua.scheme() == ub.scheme()
+        && ua.host_str() == ub.host_str()
+        && ua.port_or_known_default() == ub.port_or_known_default())
+}
+
+/// The model API key (konro #4 / S7 F8 — the token-exfil fix): the
+/// gateway token is sent to the MODEL endpoint only when that
+/// endpoint is the same origin as the gateway (the intended /v1
+/// proxy pipeline flow, where the capability token authenticates
+/// model traffic through the same safety/IFC/audit pipeline). A
+/// different origin gets NO key — the gateway token never crosses
+/// trust domains, and unauthenticated direct endpoints (llama.cpp,
+/// Ollama) ignore the header anyway. `NOREN_MODEL_TOKEN` (the
+/// explicit decoupling, empty default) always wins.
+fn model_auth_key(
+    model_endpoint: &str,
+    gateway_endpoint: &str,
+    model_token: Option<String>,
+    gateway_token: Option<&str>,
+) -> Option<String> {
+    if model_token.is_some() {
+        return model_token;
+    }
+    let same = same_origin(model_endpoint, gateway_endpoint).unwrap_or(false);
+    if same {
+        gateway_token.map(str::to_string)
+    } else {
+        tracing::warn!(
+            "NOREN_MODEL_ENDPOINT {model_endpoint:?} is a different origin from the gateway \
+             endpoint {gateway_endpoint:?} — sending no model auth key (the gateway token \
+             never crosses trust domains); set NOREN_MODEL_TOKEN to authenticate explicitly \
+             (konro #4)"
+        );
+        None
+    }
+}
+
 async fn run() -> Result<(), String> {
     // navra→noren migration: NOREN_ENDPOINT canonical, the legacy
     // NAVRA_ENDPOINT still honored (standing pod templates set it).
     // The error names the canonical variable either way (the
-    // container smoke test pins this output).
-    let endpoint = env::var("NOREN_ENDPOINT")
-        .or_else(|_| env::var("NAVRA_ENDPOINT"))
-        .map_err(|_| {
-            "NOREN_ENDPOINT is required but not set (the legacy NAVRA_ENDPOINT is also accepted)"
-                .to_string()
-        })?;
+    // container smoke test pins this output). The env contract is
+    // TRUSTED INPUT (operator-owned) — validated, not blindly
+    // honored: a mis-pointed endpoint receives the agent's bearer
+    // token (konro #4 / S7 F8).
+    let allow_insecure_http = env::var("NOREN_ENDPOINT_ALLOW_INSECURE_HTTP")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let (endpoint, source) = resolve_endpoint(
+        env::var("NOREN_ENDPOINT").ok(),
+        env::var("NAVRA_ENDPOINT").ok(),
+    )?;
+    if source == EndpointSource::Legacy {
+        tracing::warn!(
+            "NAVRA_ENDPOINT (the legacy navra-era name) is the configured gateway endpoint \
+             source — migrate the pod template to NOREN_ENDPOINT (grandfathered per the \
+             rename; flagged per konro #4)"
+        );
+    }
+    validate_endpoint(&endpoint, allow_insecure_http)?;
     let model_endpoint = required_env("NOREN_MODEL_ENDPOINT")?;
+    validate_endpoint(&model_endpoint, allow_insecure_http)?;
     let token = env::var("NOREN_TOKEN").ok();
 
     // Poll mode when no task is baked into env: warm-pool adoption
@@ -239,15 +383,18 @@ async fn run() -> Result<(), String> {
         .ok()
         .and_then(|v| v.parse().ok());
 
-    // Build model backend. The NOREN_TOKEN (a delegated capability
-    // token when spawned by the gateway) authenticates model calls
-    // when the model endpoint is the gateway's /v1 proxy — so
-    // teammate model traffic flows through the same
-    // safety/IFC/audit pipeline as its tool calls. Unauthenticated
-    // endpoints (llama.cpp, Ollama direct) ignore the header. In
-    // poll mode this is the fresh adoption token when one was
-    // served.
-    let model_api_key = token.clone();
+    // Build model backend (konro #4 / S7 F8): the gateway token
+    // authenticates model calls ONLY when the model endpoint is the
+    // gateway's own /v1 proxy (same origin) — so teammate model
+    // traffic flows through the same safety/IFC/audit pipeline as
+    // its tool calls. A different-origin model endpoint gets NO key
+    // (the gateway token never crosses trust domains;
+    // unauthenticated direct endpoints ignore the header) unless
+    // NOREN_MODEL_TOKEN explicitly provides one.
+    let model_token = env::var("NOREN_MODEL_TOKEN")
+        .ok()
+        .filter(|t| !t.trim().is_empty());
+    let model_api_key = model_auth_key(&model_endpoint, &endpoint, model_token, token.as_deref());
     let backend = OpenAiBackend::new(
         &model_endpoint,
         &model_name,
@@ -330,6 +477,109 @@ mod tests {
             api_url("http://gw:9315/mcp", "/api/agent/task"),
             "http://gw:9315/api/agent/task"
         );
+    }
+
+    // --- konro #4 / S7 F8: the env-contract hardening ---
+
+    #[test]
+    fn endpoint_resolution_precedence_and_the_named_error() {
+        // Canonical wins when both are set; the legacy name alone is
+        // honored (grandfathered) but marked; neither is the named
+        // error the container smoke greps for. Empty counts as unset
+        // (fail closed).
+        let (v, src) = resolve_endpoint(
+            Some("http://noren:9315".into()),
+            Some("http://legacy:9315".into()),
+        )
+        .unwrap();
+        assert_eq!(v, "http://noren:9315");
+        assert_eq!(src, EndpointSource::Canonical);
+
+        let (v, src) = resolve_endpoint(None, Some("http://legacy:9315".into())).unwrap();
+        assert_eq!(v, "http://legacy:9315");
+        assert_eq!(src, EndpointSource::Legacy);
+
+        let (v, src) =
+            resolve_endpoint(Some("  ".into()), Some("http://legacy:9315".into())).unwrap();
+        assert_eq!(src, EndpointSource::Legacy);
+        assert_eq!(v, "http://legacy:9315");
+
+        let err = resolve_endpoint(None, None).unwrap_err();
+        assert!(
+            err.contains("NOREN_ENDPOINT"),
+            "the smoke test greps for the canonical name: {err}"
+        );
+        let err = resolve_endpoint(Some("".into()), None).unwrap_err();
+        assert!(err.contains("NOREN_ENDPOINT"), "{err}");
+    }
+
+    #[test]
+    fn endpoint_validation_rows() {
+        // https is always fine; http is fine for private/loopback/
+        // cluster hosts; http to a public host needs the explicit
+        // opt-in; everything else is refused.
+        validate_endpoint("https://gw.example.com:9315", false).unwrap();
+        validate_endpoint("http://127.0.0.1:18999", false).unwrap();
+        validate_endpoint("http://localhost:9315/mcp", false).unwrap();
+        validate_endpoint("http://10.0.2.2:9315", false).unwrap();
+        validate_endpoint("http://192.168.1.10:9315", false).unwrap();
+        validate_endpoint("http://[::1]:9315", false).unwrap();
+        validate_endpoint("http://noren.noren.svc:9315", false).unwrap();
+        validate_endpoint("http://gw.home.local:9315", false).unwrap();
+        validate_endpoint("http://fishtank.internal:9315", false).unwrap();
+        // Public plaintext: refused without the opt-in, allowed with.
+        assert!(validate_endpoint("http://gw.example.com:9315", false).is_err());
+        validate_endpoint("http://gw.example.com:9315", true).unwrap();
+        // Unsupported schemes and garbage: refused outright.
+        assert!(validate_endpoint("ftp://gw:9315", true).is_err());
+        assert!(validate_endpoint("file:///etc/passwd", true).is_err());
+        assert!(validate_endpoint("unix:///run/gw.sock", true).is_err());
+        assert!(validate_endpoint("not a url", true).is_err());
+    }
+
+    #[test]
+    fn same_origin_rows() {
+        // Paths are ignored (the gateway's /mcp and /v1 are one
+        // origin); scheme/host/port decide.
+        assert!(same_origin("http://gw:9315/mcp", "http://gw:9315/v1").unwrap());
+        assert!(same_origin("http://gw:9315", "http://gw:9315").unwrap());
+        assert!(!same_origin("http://gw:9315", "http://gw:9316").unwrap());
+        assert!(!same_origin("http://gw:9315", "https://gw:9315").unwrap());
+        assert!(!same_origin("http://gw:9315", "http://other:9315").unwrap());
+        // Default ports normalize.
+        assert!(same_origin("http://gw", "http://gw:80").unwrap());
+        assert!(same_origin("https://gw", "https://gw:443").unwrap());
+        assert!(!same_origin("http://gw", "https://gw").unwrap());
+    }
+
+    #[test]
+    fn model_auth_key_rows() {
+        // The S7 F8 fix: the gateway token reaches the model endpoint
+        // only when it is the same origin (the /v1 proxy pipeline);
+        // a different origin gets NOTHING; NOREN_MODEL_TOKEN always
+        // wins.
+        let gw = "http://gw:9315/mcp";
+        let proxy = "http://gw:9315/v1";
+        let foreign = "http://evil.example.com:18999/v1";
+
+        // Same origin: the intended pipeline flow is preserved.
+        assert_eq!(
+            model_auth_key(proxy, gw, None, Some("cap-token")),
+            Some("cap-token".to_string())
+        );
+        // Different origin: no key crosses the trust boundary.
+        assert_eq!(model_auth_key(foreign, gw, None, Some("cap-token")), None);
+        // The explicit decoupling wins everywhere.
+        assert_eq!(
+            model_auth_key(foreign, gw, Some("model-key".into()), Some("cap-token")),
+            Some("model-key".to_string())
+        );
+        assert_eq!(
+            model_auth_key(proxy, gw, Some("model-key".into()), Some("cap-token")),
+            Some("model-key".to_string())
+        );
+        // No gateway token: nothing to leak.
+        assert_eq!(model_auth_key(proxy, gw, None, None), None);
     }
 
     #[test]

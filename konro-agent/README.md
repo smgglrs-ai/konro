@@ -21,16 +21,26 @@ task, printing the result as JSON.
 
 ### Environment Variables
 
+> **The env contract is TRUSTED INPUT (operator-owned)** — konro #4 /
+> the S7 pentest's F8 finding: the agent sends its capability token
+> as the gateway bearer credential, so the endpoints are validated at
+> startup, not blindly honored. Scheme must be `https` or `http`;
+> plaintext `http` to a non-private host (public DNS or IP) requires
+> the explicit `NOREN_ENDPOINT_ALLOW_INSECURE_HTTP=1` opt-in.
+> Cluster-internal and RFC1918/loopback hosts are private-class.
+
 | Variable | Required | Description |
 |---|---|---|
-| `NAVRA_ENDPOINT` | yes | Gateway MCP URL |
-| `NOREN_TOKEN` | no | Scoped capability token |
-| `NOREN_MODEL_ENDPOINT` | yes | Model server OpenAI-compat URL |
+| `NOREN_ENDPOINT` | yes | Gateway MCP URL (canonical; the legacy `NAVRA_ENDPOINT` is grandfathered and warned loudly at startup) |
+| `NOREN_TOKEN` | no | Scoped capability token (gateway bearer credential) |
+| `NOREN_MODEL_ENDPOINT` | yes | Model server OpenAI-compat URL (validated like the gateway endpoint) |
+| `NOREN_MODEL_TOKEN` | no | Explicit model API key. Empty default. When unset, the gateway token authenticates model calls ONLY against a same-origin model endpoint (the gateway's `/v1` proxy pipeline); a different-origin model endpoint gets NO key — the gateway token never crosses trust domains |
 | `NOREN_MODEL_NAME` | yes | Model name (e.g. `granite3.3:8b`) |
 | `NOREN_PERSONA` | no | Persona name (loads from cognitive core) |
 | `NOREN_TASK` | yes | Prompt/mandate to execute |
 | `NOREN_MAX_ITERATIONS` | no | Iteration cap (default 30) |
 | `NOREN_COGNITIVE_CORE` | no | Path to cognitive_core directory |
+| `NOREN_ENDPOINT_ALLOW_INSECURE_HTTP` | no | Opt-in for plaintext `http` to non-private hosts (default: refuse) |
 
 ### Container Usage
 
@@ -46,7 +56,7 @@ Run an agent in a container:
 ```bash
 podman run --rm \
   --network=slirp4netns:allow_host_loopback=true \
-  -e NAVRA_ENDPOINT=http://10.0.2.2:9400/mcp \
+  -e NOREN_ENDPOINT=http://10.0.2.2:9400/mcp \
   -e NOREN_MODEL_ENDPOINT=http://10.0.2.2:8091/v1 \
   -e NOREN_MODEL_NAME=granite3.3:8b \
   -e NOREN_TASK="Summarize the project status" \
