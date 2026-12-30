@@ -189,7 +189,14 @@ async fn main() -> ExitCode {
 async fn run() -> Result<(), String> {
     // navra→noren migration: NOREN_ENDPOINT canonical, the legacy
     // NAVRA_ENDPOINT still honored (standing pod templates set it).
-    let endpoint = required_env("NOREN_ENDPOINT").or_else(|_| required_env("NAVRA_ENDPOINT"))?;
+    // The error names the canonical variable either way (the
+    // container smoke test pins this output).
+    let endpoint = env::var("NOREN_ENDPOINT")
+        .or_else(|_| env::var("NAVRA_ENDPOINT"))
+        .map_err(|_| {
+            "NOREN_ENDPOINT is required but not set (the legacy NAVRA_ENDPOINT is also accepted)"
+                .to_string()
+        })?;
     let model_endpoint = required_env("NOREN_MODEL_ENDPOINT")?;
     let token = env::var("NOREN_TOKEN").ok();
 
