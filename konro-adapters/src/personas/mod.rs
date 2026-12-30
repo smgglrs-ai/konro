@@ -555,6 +555,15 @@ pub fn persona_for_capabilities(
 /// widen, the expiry is capped at the parent's, paths are inherited,
 /// credentials are dropped. An insufficient parent is an error
 /// (fail closed), never a silent narrowing.
+///
+/// KONRO-002: the mint STAMPS the provenance claims — `persona`
+/// (which persona) and `spec_version` (the registry content hash at
+/// mint time). Only this function produces them; every other mint
+/// path (noren-auth's own builders, config agents, free-form
+/// `cap_delegate`, the pentest's standalone minter) yields a
+/// claim-less token by construction, so [`resolve_persona`] can bind
+/// authority on the claim. Stamped post-delegation: the child of a
+/// persona parent gets its OWN fresh claims, never inherited ones.
 pub fn mint_persona_token(
     spec: &PersonaSpec,
     signer: &dyn CapSigner,
@@ -563,14 +572,14 @@ pub fn mint_persona_token(
     root: Option<&CapabilityPayload>,
 ) -> Result<CapabilityPayload, CapabilityError> {
     let ttl_secs = ttl.as_secs().max(1);
-    match root {
-        None => Ok(build_payload(
+    let mut payload = match root {
+        None => build_payload(
             signer.did(),
             subject_did,
             spec.capability.clone(),
             spec.ring,
             ttl_secs,
-        )),
+        ),
         Some(parent) => build_delegated_payload(
             parent,
             subject_did,
@@ -578,8 +587,11 @@ pub fn mint_persona_token(
             spec.capability.tools.clone(),
             spec.ring,
             ttl_secs,
-        ),
-    }
+        )?,
+    };
+    payload.persona = Some(spec.name.to_string());
+    payload.spec_version = Some(spec_version());
+    Ok(payload)
 }
 
 /// Validate that a minted persona token is a legal attenuation of its
@@ -1760,6 +1772,147 @@ mod tests {
             false,
         );
         assert!(matches!(r, PersonaResolution::Persona(_)));
+    }
+
+    /// KONRO-002: the mint stamps the claims; resolution closes the
+    /// loop end-to-end (the acceptance rows, konro #2).
+    #[test]
+    fn minted_tokens_carry_the_provenance_claims() {
+        // Acceptance 1: minted tokens carry the spec version + the
+        // persona claim — standalone AND delegated (children of a
+        // persona parent get fresh claims, never inherited).
+        let signer = Ed25519Signer::generate();
+        let version = spec_version();
+        for spec in personas() {
+            let standalone =
+                mint_persona_token(spec, &signer, "did:key:zChild", spec.default_ttl, None)
+                    .expect("standalone mint");
+            assert_eq!(
+                standalone.persona.as_deref(),
+                Some(spec.name),
+                "{}",
+                spec.name
+            );
+            assert_eq!(standalone.spec_version.as_deref(), Some(version.as_str()));
+
+            let root = sufficient_root(&signer);
+            let delegated = mint_persona_token(
+                spec,
+                &signer,
+                "did:key:zChild2",
+                spec.default_ttl,
+                Some(&root),
+            )
+            .expect("delegated mint");
+            assert_eq!(
+                delegated.persona.as_deref(),
+                Some(spec.name),
+                "{}",
+                spec.name
+            );
+            assert_eq!(delegated.spec_version.as_deref(), Some(version.as_str()));
+        }
+    }
+
+    #[test]
+    fn claims_survive_the_wire_roundtrip() {
+        use noren_auth::auth::capability::{decode_token, encode_token};
+        let signer = Ed25519Signer::generate();
+        let spec = persona("writer").unwrap();
+        let payload = mint_persona_token(
+            spec,
+            &signer,
+            "did:persona:writer",
+            Duration::from_secs(3600),
+            None,
+        )
+        .unwrap();
+        let token = encode_token(&payload, &signer).unwrap();
+        let decoded = decode_token(&token, &signer).unwrap();
+        assert_eq!(decoded.persona.as_deref(), Some("writer"));
+        assert_eq!(
+            decoded.spec_version.as_deref(),
+            Some(spec_version().as_str())
+        );
+    }
+
+    #[test]
+    fn minted_tokens_resolve_by_provenance() {
+        // The full positive loop: mint -> resolve -> Persona. The
+        // claim, not the shape, is the authority (the shape agrees —
+        // it always does for a konro mint — but resolution reads the
+        // claims first).
+        let signer = Ed25519Signer::generate();
+        for spec in personas() {
+            let payload =
+                mint_persona_token(spec, &signer, "did:key:zChild", spec.default_ttl, None)
+                    .expect("mint");
+            let ops: std::collections::HashSet<String> =
+                payload.cap.operations.iter().cloned().collect();
+            let r = resolve_persona(
+                payload.persona.as_deref(),
+                payload.spec_version.as_deref(),
+                &ops,
+                &payload.cap.tools,
+                &spec_version(),
+                false,
+            );
+            match r {
+                PersonaResolution::Persona(found) => assert_eq!(found.name, spec.name),
+                other => panic!("{}: {other}", spec.name),
+            }
+        }
+    }
+
+    #[test]
+    fn a_spec_edit_invalidates_minted_tokens_with_a_re_mint_error() {
+        // Acceptance 3, end-to-end: a token minted against the
+        // CURRENT registry, resolved against an EDITED registry (its
+        // version hash moved) — the standing token is invalidated
+        // with the re-mint-naming error, never silently demoted.
+        let signer = Ed25519Signer::generate();
+        let spec = persona("engineer").unwrap();
+        let payload = mint_persona_token(
+            spec,
+            &signer,
+            "did:persona:engineer",
+            Duration::from_secs(3600),
+            None,
+        )
+        .unwrap();
+        let ops: std::collections::HashSet<String> =
+            payload.cap.operations.iter().cloned().collect();
+        // The registry after a hypothetical spec edit: mutate one
+        // engineer authority field and hash the edited set.
+        let mut edited = personas().to_vec();
+        let eng = edited.iter_mut().find(|p| p.name == "engineer").unwrap();
+        eng.capability.operations.push("git.tag".to_string());
+        let edited_version = spec_version_for(&edited);
+        assert_ne!(
+            edited_version,
+            payload.spec_version.as_deref().unwrap(),
+            "the edit moved the hash"
+        );
+        let r = resolve_persona(
+            payload.persona.as_deref(),
+            payload.spec_version.as_deref(),
+            &ops,
+            &payload.cap.tools,
+            &edited_version,
+            false,
+        );
+        match &r {
+            PersonaResolution::ReMint {
+                spec,
+                token_version,
+                ..
+            } => {
+                assert_eq!(spec.name, "engineer");
+                assert_eq!(token_version.as_deref(), payload.spec_version.as_deref());
+            }
+            other => panic!("spec edit must demand re-mint, got {other}"),
+        }
+        assert!(r.to_string().to_lowercase().contains("re-mint"), "{}", r);
     }
 }
 
