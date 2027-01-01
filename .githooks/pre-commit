@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# konro — pre-commit gate (the owner's 2027-01-01 tool-gating ruling;
+# org AGENTS.md practice 22, landed at org@e8b7581 on the org repo's
+# main). Mirrors ci.yml's Check job — the exact CI invocations, never
+# invented, never weakened:
+#   - cargo fmt -- --check                  (always; sub-second)
+#   - cargo clippy -- -D warnings           (when *.rs / Cargo.toml /
+#                                             Cargo.lock is staged)
+#   - the Kani harness count gate (== 31)   (when *.rs is staged;
+#                                             ci.yml kani-drift's own
+#                                             grep + exclusions; bumped
+#                                             ONLY with a recorded
+#                                             justification on konro #1)
+#   - actionlint                            (when .github/workflows/*.yml
+#                                             is staged)
+# Stays CI-class (NOT commit gates): cargo test --workspace and
+# cargo doc --no-deps (ci.yml Check), the release build, cargo-deny,
+# the Container gates, and running the Kani proofs (fishtank battery).
+# Fail closed. --no-verify is forbidden for agent commits (org law).
+# Setup (once per clone): git config core.hooksPath .githooks
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+fail() { echo "pre-commit gate FAILED: $*" >&2; exit 1; }
+
+staged=$(git diff --cached --name-only --diff-filter=ACMRD)
+
+# fmt — mirror of ci.yml Check "Check formatting" (always; sub-second)
+command -v cargo >/dev/null 2>&1 && command -v rustfmt >/dev/null 2>&1 || fail \
+  "cargo/rustfmt not installed — setup: rustup component add rustfmt (or: sudo dnf install cargo rustfmt)"
+cargo fmt -- --check || fail "cargo fmt -- --check (ci.yml Check mirror)"
+
+# clippy — mirror of ci.yml Check "Clippy" — when the staged set touches rust sources or manifests
+if grep -qE '(^|/)(Cargo\.toml|Cargo\.lock)$|\.rs$' <<<"$staged"; then
+  command -v cargo-clippy >/dev/null 2>&1 || fail \
+    "clippy not installed — setup: rustup component add clippy (or: sudo dnf install clippy)"
+  cargo clippy -- -D warnings || fail "cargo clippy -- -D warnings (ci.yml Check mirror)"
+fi
+
+# Kani harness count — mirror of ci.yml kani-drift — when *.rs is staged
+if grep -qE '\.rs$' <<<"$staged"; then
+  COUNT=$(grep -rn '#\[kani::proof\]' --include='*.rs' . \
+    --exclude-dir='.claude' --exclude-dir='target' | wc -l)
+  echo "Kani harnesses found: $COUNT"
+  [ "$COUNT" -eq 31 ] || fail \
+    "Kani harness count drifted from 31 (found $COUNT) — ci.yml kani-drift mirror; the number is bumped ONLY with a recorded justification on konro #1"
+fi
+
+# actionlint — staged workflow YAML
+if grep -qE '^\.github/workflows/[^/]+\.ya?ml$' <<<"$staged"; then
+  ACTIONLINT=$(command -v actionlint || true)
+  [ -z "$ACTIONLINT" ] && [ -x "$HOME/.local/bin/actionlint" ] && ACTIONLINT="$HOME/.local/bin/actionlint"
+  [ -n "$ACTIONLINT" ] || fail \
+    "actionlint not installed — setup: curl -sL https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz | tar xz -C ~/.local/bin actionlint"
+  mapfile -t yml < <(grep -E '^\.github/workflows/[^/]+\.ya?ml$' <<<"$staged")
+  "$ACTIONLINT" "${yml[@]}" || fail "actionlint (workflow yml)"
+fi
+
+echo "konro pre-commit gates green (scopes as staged: fmt / clippy / kani-count / actionlint)"

@@ -60,6 +60,32 @@ minutes-class and CI runs them; anything Kani-heavy goes to
 fishtank under a claim + memory cap (org-wide ban on
 laptop-run Kani/cbmc).
 
+## The commit gate
+
+The tool-gating ruling (org practice 22, `org@e8b7581`): the
+fmt/clippy/actionlint-class set gates COMMITS via the tracked
+`.githooks/` directory — the gate set mirrors ci.yml's Check
+job exactly, never invented, never weakened. Setup once per
+clone:
+
+    git config core.hooksPath .githooks
+
+`.githooks/pre-commit`, scoped to the staged set (a docs-only
+commit runs nothing heavy):
+
+- `cargo fmt -- --check` — always (sub-second)
+- `cargo clippy -- -D warnings` — when `*.rs`, `Cargo.toml`, or
+  `Cargo.lock` is staged
+- the Kani harness count gate (== 31, ci.yml kani-drift's own
+  grep + exclusions) — when `*.rs` is staged
+- actionlint — when `.github/workflows/*.yml` is staged
+
+`cargo test --workspace` and `cargo doc --no-deps` (Check), the
+release build, cargo-deny, and the Container gates stay
+CI-class; running the Kani proofs stays fishtank-battery work,
+never the laptop. `--no-verify` is forbidden for agent commits;
+a missing tool fails the gate closed with its install one-liner.
+
 ## Conventions
 
 - Commits signed (`git commit -s`); push per landed round; every
