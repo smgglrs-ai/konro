@@ -49,7 +49,7 @@ CI on every push to main + PRs (`.github/workflows/`):
 - **cargo-deny** — advisories/bans/licenses/sources (the noren
   git-source allowance + the LLVM-exception entry live in
   `deny.toml`)
-- **kani-drift** — the Kani harness count gate (== 30; bumped
+- **kani-drift** — the Kani harness count gate (== 31; bumped
   ONLY with a recorded justification on konro #1; running the
   proofs is fishtank-battery work, never the laptop)
 - **Container** — the two agent images (size, shell-less,
