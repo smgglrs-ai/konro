@@ -1,5 +1,60 @@
 # konro — status
 
+## 2027-01-01 — the commit gate: fmt/clippy/kani-count/actionlint gate konro's commits (org #10)
+
+The owner's tool-gating ruling round (org practice 22, landed
+at `org@e8b7581` on the org repo's main; org #10 is the
+round's index), executed for konro. Two commits: `dfdda72`
+(the debt-pass drift fix) + `1605df7` (the hook + its AGENTS.md
+section); this entry is its own commit.
+
+**The gate (`1605df7`).** `.githooks/pre-commit` mirrors
+ci.yml's Check job exactly — `cargo fmt -- --check` (always;
+sub-second), `cargo clippy -- -D warnings` (when the staged
+set touches `*.rs`/`Cargo.toml`/`Cargo.lock`), the Kani
+harness count gate (== 31, ci.yml kani-drift's own grep +
+exclusions, when `*.rs` is staged), and actionlint on staged
+`.github/workflows/*.yml`. Staged-file scoping keeps a
+docs-only commit at fmt alone. `cargo test`/`cargo doc`
+(Check), the release build, cargo-deny, Container, and the
+Kani proof runs (fishtank) stay CI-class. Fail closed with the
+failing check's name; `--no-verify` is forbidden for agent
+commits. Setup once per clone: `git config core.hooksPath
+.githooks` (set on the laptop clone).
+
+**The debt pass (run first, so the hook lands green).** All
+four gates green on `a925e60`: fmt clean; clippy `-D warnings`
+clean (laptop, warm cache, 27s — the distro cargo 1.100.0 was
+first on PATH); Kani count **31 exact**; actionlint clean on
+both workflow files. One drift found and fixed (`dfdda72`):
+AGENTS.md's battery line still said the kani-drift count was
+30 — stale against ci.yml's own 31 (the 2026-12-30 KONRO-002
+bump).
+
+**Negative controls — all four arms verified fail-closed, each
+throwaway torn down with `git rm --cached` + `rm`; nothing
+landed (HEAD never moved during the controls):**
+
+- **fmt** — an unformatted throwaway bin staged → commit
+  blocked (exit 1) with fmt's own diff.
+- **clippy** — a fmt-clean throwaway bin with an unused
+  variable → the fmt arm passed, clippy's `-D warnings`
+  blocked the commit with the unused-variable error.
+- **kani-count** — a stray `#[kani::proof]` throwaway outside
+  any crate (clippy-clean) → count 32 → blocked with the drift
+  error naming the konro #1 justification discipline.
+- **actionlint** — a throwaway workflow with `on:
+  not-an-event` → blocked with actionlint's unknown-event
+  error.
+
+The real changes then committed cleanly through the hook:
+`dfdda72`, `1605df7`, and this entry's commit — each ran the
+gate; the docs-only staged sets ran fmt alone, as designed.
+
+Cross-refs: org #10 (the ruling round's index — the per-repo
+comment), konro #1 (the count-bump discipline; 31 unchanged,
+no bump to justify).
+
 ## 2026-12-30 — the NAVRA-177 follow-up: the lock re-pointed to noren's landed tip, the D4 carry pinned on konro's own surface
 
 The NAVRA-177 close's recorded follow-up (noren `#16`, final
