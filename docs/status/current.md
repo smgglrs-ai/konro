@@ -1,5 +1,40 @@
 # konro — status
 
+## 2027-01-01 — RUSTSEC-2026-0752 cleared: the zbus 5.19.3 lock bump (main reddened by advisory-DB drift, re-greened same round)
+
+The commit-gate round's push (`cc49125`) reddened main's
+cargo-deny arm — not the round's diff, the advisory DB: **RUSTSEC-
+2026-0752** (a D-Bus service deadlock in `zbus < 5.19.3`)
+surfaced between 2026-12-30's green run and this round's push,
+and the unchanged lock carries `zbus 5.19.2` (via noren-auth →
+keyring → secret-service). Run 53127442070 on `cc49125`:
+Check / Build / kani-drift all green; advisories red;
+bans/licenses/sources ok.
+
+**The fix (`7792aa3`).** Surgical `cargo update -p zbus`: zbus +
+zbus_macros 5.19.2 → 5.19.3, plus the resolver's collateral
+reference re-unification (windows-sys 0.61.2 → 0.52.0 in six
+Windows-target-gated lists; tempfile → getrandom 0.3.4) — both
+versions remain in the lock, inert on konro's Linux targets.
+Exposure: konro only consumes D-Bus (the keyring client), never
+serves — the deadlock is unreachable from this tree; the gate is
+the gate. Battery on the bumped lock: cargo-deny 4/4 (local, the
+exact CI command); `cargo test --workspace` **667/0 (5 ignored)**
+— the standing baseline; `cargo doc --no-deps` green. The commit
+gate's clippy arm fired on the `Cargo.lock` staging and passed —
+its first real manifest-scoped run.
+
+**CI green on `7792aa3`** (run 53128418308: Check / kani-drift /
+cargo-deny / Build all success; run 53128418262: both agent
+images). The hook itself needed no change — cargo-deny is
+deliberately CI-class; the ruling's split is the design, not a
+gap.
+
+Cross-refs: org #10 (the round's index + the follow-up comment).
+Heads-up: noren's lock carries the same `zbus 5.19.2` — the same
+advisory will redden its next CI run (the org-wide exposure map:
+only konro + noren lock zbus at all).
+
 ## 2027-01-01 — the commit gate: fmt/clippy/kani-count/actionlint gate konro's commits (org #10)
 
 The owner's tool-gating ruling round (org practice 22, landed
