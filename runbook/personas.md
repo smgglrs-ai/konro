@@ -131,3 +131,15 @@ The mandate carries only the task; the persona carries the discipline.
 NOTE: the config above is the documented shape — validate against the
 installed OpenCode version's schema before committing it to the global
 config; field names may differ slightly per release.
+
+**Model routing note** (2027-01-02, the C2 dogfood groom, konro #1):
+the konro persona registry now carries the config block's per-agent
+`model` pins (the five chat personas → `enmaas/glm-5.3`; the designer
+inherits — its models are image models outside the chat-backend
+surface). The `PersonaSpec.model` field is registry content: it hashes
+into the spec version (a model edit invalidates standing tokens — the
+D2 law), resolves through the provenance-bound persona claim, and is
+consumed by konro-agent's model-spec seam (`provider/model[#variant]`
+grammar; the provider→endpoint mapping stays config). OpenCode's
+inheritance semantics hold: a persona with no pin uses the caller's
+default.

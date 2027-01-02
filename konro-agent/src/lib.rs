@@ -43,6 +43,7 @@ mod convert;
 mod error;
 /// Agent process hibernation — save and restore agent state.
 pub mod hibernate;
+pub mod model_routing;
 /// Per-agent token quotas for fair scheduling.
 pub mod quota;
 /// Deterministic replay for repetitive tool-loop tasks.

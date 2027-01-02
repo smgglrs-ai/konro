@@ -242,6 +242,21 @@ pub struct PersonaSpec {
     /// task-persona defaults are konro choices (marked per persona),
     /// and mandates may shorten.
     pub default_ttl: Duration,
+    /// Per-persona model routing (C0 gap row 6, the C2 wave's rung C):
+    /// an OpenCode-shaped `provider/model[#variant]` string, or
+    /// `None` to inherit the caller's default — OpenCode's own
+    /// semantics (a subagent without a model uses the parent's). The
+    /// value is REGISTRY CONTENT: it hashes into [`spec_version_for`]
+    /// (a model edit invalidates standing tokens, the D2 law) and
+    /// resolves through the provenance-bound persona claim — a token
+    /// already names its persona at a registry version, so the model
+    /// follows the persona with no `CapabilityPayload` change. The
+    /// five chat personas pin `enmaas/glm-5.3` — the seed config's
+    /// own pin (runbook/personas.md, the opencode.jsonc block),
+    /// carried by the registry translation; the designer's models
+    /// are image models outside the chat-backend surface, so it
+    /// inherits.
+    pub model: Option<&'static str>,
     /// The capability set granted at mint. Paths stay empty: they are
     /// inherited from the root token at delegation (noren-auth's
     /// `build_delegated_payload` semantics), so delegation stays a
@@ -308,6 +323,10 @@ fn orchestrator_spec() -> PersonaSpec {
         name: "orchestrator",
         ring: 1,
         default_ttl: Duration::from_secs(12 * 3600),
+        // Model routing (rung C): the seed config pins this chat model
+        // (runbook/personas.md, the opencode.jsonc block — the
+        // registry translation now carries what the seed always had).
+        model: Some("enmaas/glm-5.3"),
         capability: cap(
             &[],
             &[
@@ -346,6 +365,10 @@ fn engineer_spec() -> PersonaSpec {
         name: "engineer",
         ring: 2,
         default_ttl: Duration::from_secs(8 * 3600),
+        // Model routing (rung C): the seed config pins this chat model
+        // (runbook/personas.md, the opencode.jsonc block — the
+        // registry translation now carries what the seed always had).
+        model: Some("enmaas/glm-5.3"),
         capability: cap(
             &[],
             &[
@@ -405,6 +428,10 @@ fn auditor_spec() -> PersonaSpec {
         name: "auditor",
         ring: 3,
         default_ttl: Duration::from_secs(4 * 3600),
+        // Model routing (rung C): the seed config pins this chat model
+        // (runbook/personas.md, the opencode.jsonc block — the
+        // registry translation now carries what the seed always had).
+        model: Some("enmaas/glm-5.3"),
         capability: cap(
             &[],
             &[
@@ -438,6 +465,10 @@ fn researcher_spec() -> PersonaSpec {
         name: "researcher",
         ring: 3,
         default_ttl: Duration::from_secs(4 * 3600),
+        // Model routing (rung C): the seed config pins this chat model
+        // (runbook/personas.md, the opencode.jsonc block — the
+        // registry translation now carries what the seed always had).
+        model: Some("enmaas/glm-5.3"),
         capability: cap(
             &[],
             &[
@@ -471,6 +502,10 @@ fn writer_spec() -> PersonaSpec {
         name: "writer",
         ring: 2,
         default_ttl: Duration::from_secs(4 * 3600),
+        // Model routing (rung C): the seed config pins this chat model
+        // (runbook/personas.md, the opencode.jsonc block — the
+        // registry translation now carries what the seed always had).
+        model: Some("enmaas/glm-5.3"),
         capability: cap(
             &[],
             &[
@@ -501,6 +536,10 @@ fn designer_spec() -> PersonaSpec {
         name: "designer",
         ring: 3,
         default_ttl: Duration::from_secs(2 * 3600),
+        // Model routing (rung C): the designer's seed config pins
+        // IMAGE models (personas.md's two-tier note), not a chat
+        // backend — None inherits the caller's default chat model.
+        model: None,
         capability: cap(
             &[],
             &["read", "write", "image.generate"],
@@ -686,6 +725,10 @@ pub fn spec_version_for(specs: &[PersonaSpec]) -> String {
         put_str(&mut h, spec.name);
         put_u64(&mut h, spec.ring as u64);
         put_u64(&mut h, spec.default_ttl.as_secs());
+        // Model routing is registry content (rung C): a model edit
+        // invalidates standing tokens exactly like any other spec
+        // edit — hashed as "none" when the persona inherits.
+        put_str(&mut h, spec.model.unwrap_or("none"));
         put_u64(&mut h, spec.capability.paths.len() as u64);
         for s in sorted(spec.capability.paths.clone()) {
             put_str(&mut h, &s);
@@ -1613,6 +1656,12 @@ mod tests {
         let mut edited = personas().to_vec();
         edited[1].shell_policy = None;
         assert_ne!(baseline, spec_version_for(&edited), "shell-policy removal");
+        // Model routing is registry content (rung C): a model edit
+        // invalidates standing tokens exactly like any other
+        // authority-relevant edit.
+        let mut edited = personas().to_vec();
+        edited[1].model = Some("other/provider#variant");
+        assert_ne!(baseline, spec_version_for(&edited), "model edit");
         // A content-identical pass is still the same hash.
         assert_eq!(baseline, spec_version_for(registry()));
     }
