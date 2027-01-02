@@ -43,7 +43,7 @@ pub async fn run_tool_loop(
     let mut signal_rx = config.signal_rx.take();
     // Discover tools from MCP server, filtered by allowed_tools if set
     let mcp_tools = client.list_tools().await?;
-    let tools: Vec<ResponseTool> = mcp_tools
+    let mut tools: Vec<ResponseTool> = mcp_tools
         .iter()
         .filter(|t| {
             config
@@ -53,6 +53,21 @@ pub async fn run_tool_loop(
         })
         .map(crate::convert::tool_def_to_response)
         .collect();
+
+    // The agent-local skill tool (C0 gap row 4): injected when a
+    // skill store is configured, dispatched without an MCP
+    // round-trip. The catalog rides the tool description. An explicit
+    // allowed_tools filter wins over injection (the operator's list
+    // is the authority).
+    if let Some(store) = &config.skills {
+        let allowed = config
+            .allowed_tools
+            .as_ref()
+            .is_none_or(|allowed| allowed.contains(&crate::skills::SKILL_TOOL.to_string()));
+        if allowed && !store.is_empty() {
+            tools.push(crate::skills::skill_response_tool(store));
+        }
+    }
 
     if config.allowed_tools.is_some() {
         let tool_names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
@@ -586,7 +601,17 @@ pub async fn run_tool_loop(
             let action = AgentAction::classify(&fc.name, &args);
             let loop_warning = loop_detector.record(&fc.name, &args);
             let mut block = ToolBlock::new(&fc.name, args.clone());
-            let result = client.call_tool(&fc.name, args).await?;
+            // The agent-local skill tool dispatches without an MCP
+            // round-trip — the harness holds the cards (the OpenCode
+            // model-invoked load; the result IS the instruction text).
+            let result = if crate::skills::is_skill_tool(&fc.name) {
+                match &config.skills {
+                    Some(store) => crate::skills::handle_skill_call(&args, store),
+                    None => client.call_tool(&fc.name, args).await?,
+                }
+            } else {
+                client.call_tool(&fc.name, args).await?
+            };
             let raw_text = extract_text(&result);
             block.complete(&raw_text, result.is_error == Some(true));
             let duration_ms = block.duration_ms.unwrap_or(0);
@@ -1019,6 +1044,56 @@ mod tests {
         assert_eq!(result.iterations, 0);
         assert_eq!(result.input_tokens, 10);
         assert_eq!(result.output_tokens, 5);
+    }
+
+    #[tokio::test]
+    async fn skill_tool_dispatches_locally_without_the_server() {
+        // The OpenCode model-invoked load, through the loop: the model
+        // calls the agent-local `skill` tool; the card's content
+        // arrives as the tool result; the MCP server is never asked
+        // (its call_responses list stays empty — an unexpected server
+        // call would drain it and fail the stop response).
+        let store = std::sync::Arc::new(crate::skills::SkillStore::from_cards(vec![
+            konro_cognitive::SkillCard {
+                name: "git-discipline".to_string(),
+                keywords: vec![],
+                content: "Run the gates before committing.".to_string(),
+                description: Some("Never rewrite history".to_string()),
+            },
+        ]));
+        let model = MockModel::new(vec![
+            tool_call_response("skill", r#"{"name": "git-discipline"}"#),
+            stop_response("Gates first, then commit."),
+        ]);
+        let mut client = mock_client(vec![]).await;
+        let mut config = ToolLoopConfig {
+            skills: Some(store),
+            ..ToolLoopConfig::default()
+        };
+
+        let result = run_tool_loop(
+            &model,
+            &mut client,
+            "commit my work",
+            &mut config,
+            "skill-run".into(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(result.response, "Gates first, then commit.");
+        assert_eq!(result.iterations, 1);
+        // The local dispatch ran: one completed skill block carrying
+        // the card's instructions as its result (and the MCP server's
+        // response list was never drained — an unexpected server call
+        // would have produced a different result text).
+        assert_eq!(result.blocks.len(), 1);
+        assert_eq!(result.blocks[0].tool_name, "skill");
+        assert!(!result.blocks[0].is_error);
+        let preview = result.blocks[0].result_preview.as_deref().unwrap_or("");
+        assert!(
+            preview.contains("Run the gates before committing."),
+            "the skill content must arrive as the tool result: {preview}"
+        );
     }
 
     #[tokio::test]

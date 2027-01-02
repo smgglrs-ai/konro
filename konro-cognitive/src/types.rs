@@ -275,6 +275,12 @@ pub struct SkillCard {
     pub keywords: Vec<String>,
     /// Instruction content (80-150 tokens, ~320-600 chars).
     pub content: String,
+    /// Model-facing catalog text (what the skill does) — the
+    /// SKILL.md frontmatter's `description` lands here (the C2
+    /// skills-loader round; absent on YAML-authored cards, where
+    /// keywords carry the matching burden alone).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 #[cfg(test)]

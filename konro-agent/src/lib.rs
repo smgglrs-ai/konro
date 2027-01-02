@@ -51,6 +51,7 @@ pub mod replay;
 pub mod resolve;
 /// Cooperative signal delivery for running agents.
 pub mod signal;
+pub mod skills;
 /// TLS-aware HTTP client construction.
 pub mod tls;
 mod tool_loop;

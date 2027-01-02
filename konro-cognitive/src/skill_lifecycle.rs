@@ -260,6 +260,7 @@ mod tests {
                 name: name.to_string(),
                 keywords: keywords.into_iter().map(String::from).collect(),
                 content: content.to_string(),
+                description: None,
             },
             version: 1,
             created_by_model: None,

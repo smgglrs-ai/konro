@@ -886,16 +886,19 @@ facets:
                 name: "file_ops".to_string(),
                 keywords: vec!["read".into(), "write".into(), "file".into()],
                 content: "Use file_read for content.".to_string(),
+                description: None,
             },
             crate::types::SkillCard {
                 name: "git_workflow".to_string(),
                 keywords: vec!["git".into(), "commit".into(), "branch".into()],
                 content: "Use git_status first.".to_string(),
+                description: None,
             },
             crate::types::SkillCard {
                 name: "security".to_string(),
                 keywords: vec!["security".into(), "auth".into(), "vulnerability".into()],
                 content: "Check for hardcoded secrets.".to_string(),
+                description: None,
             },
         ];
 
@@ -921,16 +924,19 @@ facets:
                 name: "card_a".to_string(),
                 keywords: vec!["test".into()],
                 content: "A".repeat(400), // ~114 tokens
+                description: None,
             },
             crate::types::SkillCard {
                 name: "card_b".to_string(),
                 keywords: vec!["test".into()],
                 content: "B".repeat(400), // ~114 tokens
+                description: None,
             },
             crate::types::SkillCard {
                 name: "card_c".to_string(),
                 keywords: vec!["test".into()],
                 content: "C".repeat(2000), // ~571 tokens — too large alone
+                description: None,
             },
         ];
 

@@ -108,6 +108,13 @@ pub struct ToolLoopConfig {
     pub embedding_model: Option<Arc<dyn ModelBackend>>,
     /// Optional audit sink for recording tool and model calls.
     pub audit_sink: Option<crate::audit::SharedAuditSink>,
+    /// The harness-side skill store (the C2 skills-loader round): when
+    /// set, the loop exposes the agent-local `skill` tool (the catalog
+    /// rides the tool description) and dispatches its calls locally —
+    /// the SKILL.md content arrives as the tool result, the OpenCode
+    /// model-invoked load. `None` (the default) = vanilla, no skill
+    /// tool — the S2 contract's default posture.
+    pub skills: Option<std::sync::Arc<crate::skills::SkillStore>>,
     /// Optional signal receiver for cooperative interruption.
     /// When set, the tool loop checks for signals between iterations.
     pub signal_rx: Option<SignalReceiver>,
@@ -175,6 +182,7 @@ impl Default for ToolLoopConfig {
             fallback_model: None,
             trace_export_dir: None,
             content_sanitizer: None,
+            skills: None,
         }
     }
 }

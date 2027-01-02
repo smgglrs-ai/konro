@@ -308,6 +308,27 @@ impl AgentBuilder {
         self
     }
 
+    /// Load skills from a SKILL.md tree (the OpenCode discovery
+    /// shape) and expose the agent-local `skill` tool: the catalog
+    /// rides the tool description; a call loads the card's content
+    /// into the conversation. Fails closed on malformed skills (the
+    /// loader names the file).
+    pub fn skills_from_dir(
+        mut self,
+        root: impl AsRef<std::path::Path>,
+    ) -> Result<Self, konro_cognitive::CognitiveError> {
+        let store = crate::skills::SkillStore::load(root)?;
+        self.config.skills = Some(std::sync::Arc::new(store));
+        Ok(self)
+    }
+
+    /// Set an already-built skill store (tests compose cards
+    /// directly; [`Self::skills_from_dir`] is the file path).
+    pub fn skills(mut self, store: std::sync::Arc<crate::skills::SkillStore>) -> Self {
+        self.config.skills = Some(store);
+        self
+    }
+
     /// Set a hook pipeline for model-call interception.
     pub fn hook_pipeline(mut self, pipeline: Arc<noren_safety_hooks::hooks::HookPipeline>) -> Self {
         self.config.hook_pipeline = Some(pipeline);

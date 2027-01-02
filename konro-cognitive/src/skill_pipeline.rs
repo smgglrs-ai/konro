@@ -130,6 +130,7 @@ mod tests {
             name: name.to_string(),
             keywords: vec![],
             content: content.to_string(),
+            description: None,
         }
     }
 

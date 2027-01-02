@@ -47,6 +47,7 @@ pub mod evolution;
 pub mod fast_path;
 mod forge;
 pub mod skill_lifecycle;
+pub mod skill_md;
 pub mod skill_pipeline;
 mod types;
 mod weaver;

@@ -51,4 +51,15 @@ pub enum CognitiveError {
     /// Filesystem I/O error.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
+
+    /// A SKILL.md file failed to load (malformed frontmatter,
+    /// name/directory disagreement, empty body, unreadable file).
+    /// The path names the file; the detail says what to fix.
+    #[error("SKILL.md error in {path}: {detail}")]
+    SkillMd {
+        /// Path of the offending SKILL.md.
+        path: String,
+        /// What failed and how to fix it.
+        detail: String,
+    },
 }
