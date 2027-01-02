@@ -48,6 +48,9 @@ async fn live_agent_run() {
     let max_iterations: usize = env_or("KONRO_AGENT_MAX_ITERATIONS", "6")
         .parse()
         .expect("iterations parse");
+    let max_tokens_per_run: u64 = env_or("KONRO_AGENT_MAX_TOKENS", "200_000")
+        .parse()
+        .expect("token cap parses");
     let allowed_tools: Vec<String> = env_or("KONRO_AGENT_ALLOWED_TOOLS", "")
         .split(',')
         .filter(|s| !s.is_empty())
@@ -66,6 +69,7 @@ async fn live_agent_run() {
         .expect("MCP endpoint connects")
         .model(backend)
         .max_iterations(max_iterations)
+        .max_tokens_per_run(max_tokens_per_run)
         .auth_token(&token);
     if !allowed_tools.is_empty() {
         builder = builder.allowed_tools(allowed_tools);
