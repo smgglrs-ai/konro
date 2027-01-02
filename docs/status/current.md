@@ -1,5 +1,65 @@
 # konro — status
 
+## 2027-01-02 — the C2 dogfood wave: one runbook wave through konro+noren (konro #1, noren #3)
+
+The direction-B arc's spike (noren #3's ruling: "navra becomes noren.
+fully."), gated on C0's matrix: **can one runbook wave run without
+OpenCode?** The full record — wave-in, four rung records, the
+auditor's rung-D audit (a real model session's cross-agent read), the
+close-out with CI run ids — is on konro #1; the spike's verdict +
+graded friction log is the roll-up on noren #3. This entry cites and
+summarizes.
+
+**The rungs (C0's gap-closure rows 4/5/6 + the envelope groom), all
+landed on main, CI-green:** `fc45e1f` the engineer envelope's
+`issue_comment` (the op→tool gap: `gh_*` matched `gh_api_read` only);
+`d46cf7c` the skills loader (SKILL.md discovery in konro-cognitive +
+the agent-local `skill` tool in konro-agent); `33339f7` the commands
+loader (`$ARGUMENTS` templates, fail-closed); `8248420` per-agent
+model routing (PersonaSpec.model — registry content, D2-folded; the
+seed config's `enmaas/glm-5.3` pins carried; konro-agent's
+`model_routing.rs` grammar seam). Plus the live agent driver
+(`e3210bf`/`07a22c3`/`87a5dca`): the mint_live precedent extended to
+the agent layer — one real model session against a real gateway,
+#[ignore]-gated, token-burn-bounded.
+
+**The dogfood layer, all live through the gateway:** the lease
+byte-compat (the gateway holds `repo-konro`; the lab script reads the
+claim back identically — touch heartbeats included); the delegated
+mint (`konro_dispatch` → an auditor child, provenance claims
+verified); the negative gates (auditor denied `exec_run` /
+`lease_claim` / `konro_dispatch` at the capability-glob gate);
+byte-clean board records (`issue_comment` ×6, verified against gh);
+and the FULL dogfood for the audit rung: one glm-5.3 session (3
+iterations, 139k in / 58k out, 487s) that read the board, graded the
+wave's claims, and posted its own record — its nine ranked gaps
+(the CI-gate vacuity, the pin-is-not-a-route, the D2 overstatement)
+are dispositioned in the close-out, konro #1.
+
+**The verdict (the roll-up carries the full frame):** the wave layer
+runs without OpenCode — dispatch, leases, board, gates, and one real
+agent rung; the work surface does not (code-class authorship rode the
+orchestrator; the interactive master session is C3's ABSENT row). The
+wave server ran the CI image's static binary (`92359b3e` — extracted
+from ghcr, no fishtank build needed) on the laptop, XDG-isolated,
+against the real lab state dir. The friction log (the spike's second
+deliverable): the capability-token discovery BLOCKER
+(`hide_denied_tools`'s unknown-set arm hides everything from
+`cap:token` sessions), the agent-model 504 BLOCKER (streaming — C1's
+named gap — is load-bearing for long-mandate reasoning), the
+three-gate config recipe (a `cap:token` permission set carrying
+`tainted_write_policy: allow` + the persona's operations), the
+propagation lag (registry changes need a noren rebuild to reach a
+running gateway), the record seam (Q5 stands: `audit.db` stays empty
+— scripted + konro-agent traffic writes no conversation layer).
+
+**Tracked debt from the wave (the auditor's G-rows):** the
+alias→wire-id mapping on the config surface + the lock re-point past
+C1's `reasoning_content` fix; the call-time spec-version comparison;
+the skill tool's capability threading + collision guard; the loader
+edge-case rows; the delegated-path close for rung 0 (one noren
+rebuild + one delegated engineer record).
+
 ## 2027-01-01 — RUSTSEC-2026-0752 cleared: the zbus 5.19.3 lock bump (main reddened by advisory-DB drift, re-greened same round)
 
 The commit-gate round's push (`cc49125`) reddened main's
