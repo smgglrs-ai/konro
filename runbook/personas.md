@@ -27,6 +27,12 @@ The mandate carries only the task; the persona carries the discipline.
   merges; battery-before-landing for code; never build on the laptop when
   a compute host is the mandate's target.
 - **Report**: verdict + gate numbers + commits + the issue comment.
+- **Gateway note** (2027-01-02, the C2 dogfood groom, konro #1): on the
+  noren gateway, "gh" is the konro module's `gh_api_read` and "the issue
+  comment" is its `issue_comment` — the envelope's tool globs carry both
+  (the op `gh.issue.comment` was always granted; the tool name joins the
+  globs so a dispatched engineer can read the board and post its own
+  record, the exec_run closure's same op→tool class).
 
 ## AUDITOR — read-only by construction
 

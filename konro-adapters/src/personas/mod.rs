@@ -368,7 +368,26 @@ fn engineer_spec() -> PersonaSpec {
             // the shell.exec op was granted without a callable path.
             // The op was always in the set; this closes the
             // glob-to-tool gap found while wiring the shell seam.
-            &["git_*", "shell_*", "exec_run", "ssh_*", "gh_*", "file_*"],
+            //
+            // `issue_comment` joins for the same reason (the C2
+            // dogfood spike's groom, konro #1): the op
+            // `gh.issue.comment` was always granted, but the konro
+            // module's board-write tool is named `issue_comment` —
+            // the `gh_*` glob matches `gh_api_read` only, so an
+            // engineer dispatched through the gateway could not post
+            // its own record ("the issue comment" is the persona's
+            // own report format, personas.md:29). Same class as the
+            // exec_run closure: the op was in the set; the callable
+            // path now is too.
+            &[
+                "git_*",
+                "shell_*",
+                "exec_run",
+                "ssh_*",
+                "gh_*",
+                "file_*",
+                "issue_comment",
+            ],
         ),
         tool_rules: Vec::new(),
         shell_policy: Some(destructive_git_shell_policy()),
