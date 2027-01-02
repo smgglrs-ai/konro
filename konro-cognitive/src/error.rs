@@ -62,4 +62,14 @@ pub enum CognitiveError {
         /// What failed and how to fix it.
         detail: String,
     },
+
+    /// A command template failed to load (malformed frontmatter,
+    /// duplicate name, empty body, unreadable file).
+    #[error("command '{name}' failed to load: {detail}")]
+    Command {
+        /// Name of the offending command.
+        name: String,
+        /// What failed and how to fix it.
+        detail: String,
+    },
 }

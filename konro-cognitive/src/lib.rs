@@ -42,6 +42,7 @@
 
 pub mod bridge;
 pub mod budget;
+mod commands;
 mod error;
 pub mod evolution;
 pub mod fast_path;
@@ -56,6 +57,7 @@ pub use budget::{
     CompactionStrategy, CompressionPolicy, ContextBudget, FlowPhase, apply_compaction,
     compact_history, estimate_tokens, recommended_strategy, truncate_to_budget,
 };
+pub use commands::{ARGUMENTS_TOKEN, CommandSpec, Commands, load_commands};
 pub use error::CognitiveError;
 pub use evolution::{TraitStore, TraitVector};
 pub use forge::{
