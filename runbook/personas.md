@@ -46,6 +46,10 @@ The mandate carries only the task; the persona carries the discipline.
   OVERSTATED / MISLEADING / UNVERIFIABLE; the session-mining recipes
   (exhaustive enumeration, dual-storage, raw-byte fallback); the
   known-facts preamble (report only NEW findings).
+- **Grooming rule** (2027-01-02, org#10): a groom PRESERVES the seed
+  text — quote it verbatim before appending; GitHub does not version
+  issue bodies, so a replaced seed is unrecoverable and every
+  what/why paragraph is its only surviving restatement.
 - **Report**: claims table with sources + the actionable set.
 
 ## WRITER — docs and site work
