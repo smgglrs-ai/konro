@@ -48,7 +48,7 @@ async fn live_agent_run() {
     let max_iterations: usize = env_or("KONRO_AGENT_MAX_ITERATIONS", "6")
         .parse()
         .expect("iterations parse");
-    let max_tokens_per_run: u64 = env_or("KONRO_AGENT_MAX_TOKENS", "200_000")
+    let max_tokens_per_run: u64 = env_or("KONRO_AGENT_MAX_TOKENS", "200000")
         .parse()
         .expect("token cap parses");
     let allowed_tools: Vec<String> = env_or("KONRO_AGENT_ALLOWED_TOOLS", "")
